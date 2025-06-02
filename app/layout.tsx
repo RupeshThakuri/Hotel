@@ -7,9 +7,9 @@ import { ThemeProvider } from "@/components/theme-provider"
 const inter = Inter({ subsets: ["latin"] })
 
 export const metadata: Metadata = {
-  title: "Grand Luxury Hotel - Admin Dashboard",
-  description: "Admin dashboard for Grand Luxury Hotel management",
-    generator: 'v0.dev'
+  title: "GlobalHotel - Admin Dashboard",
+  description: "Admin dashboard for  Global Hotel management",
+   
 }
 
 export default function RootLayout({

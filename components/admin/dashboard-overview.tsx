@@ -22,7 +22,7 @@ export function DashboardOverview() {
             <DollarSign className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">$45,231.89</div>
+            <div className="text-2xl font-bold">45,231.89</div>
             <p className="text-xs text-muted-foreground flex items-center">
               <TrendingUp className="mr-1 h-3 w-3 text-green-500" />
               <span className="text-green-500">+20.1%</span> from last month

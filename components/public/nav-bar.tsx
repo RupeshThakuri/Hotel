@@ -24,7 +24,7 @@ export function NavBar() {
       <div className="container flex h-16 items-center justify-between">
         <div className="flex items-center gap-2">
           <Link href="/" className="font-bold text-xl text-hotel-700">
-            Luxury Hotel
+            Global Hotel
           </Link>
         </div>
 

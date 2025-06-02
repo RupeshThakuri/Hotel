@@ -17,7 +17,7 @@ export default function HomePage() {
           priority
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white p-4">
-          <h1 className="text-4xl md:text-6xl font-bold mb-4">Welcome to Luxury Hotel</h1>
+          <h1 className="text-4xl md:text-6xl font-bold mb-4">Welcome to Global Hotel</h1>
           <p className="text-xl md:text-2xl mb-8 max-w-2xl">
             Experience unparalleled comfort and luxury during your stay
           </p>

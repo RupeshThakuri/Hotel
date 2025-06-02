@@ -386,7 +386,7 @@ export function RoomCards() {
                       <CardDescription>{room.type}</CardDescription>
                     </div>
                     <div className="text-right">
-                      <div className="text-lg font-bold">${room.price}</div>
+                      <div className="text-lg font-bold">Rs.{room.price}</div>
                       <CardDescription>per night</CardDescription>
                     </div>
                   </div>

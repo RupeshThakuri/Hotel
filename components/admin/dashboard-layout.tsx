@@ -58,9 +58,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           <div className="flex items-center h-16 px-4 border-b border-border">
             <Link href="/" className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-semibold">GL</span>
+                <span className="text-primary-foreground font-semibold">GH</span>
               </div>
-              <span className="text-lg font-semibold">Grand Luxury</span>
+              <span className="text-lg font-semibold">Global Hotel</span>
             </Link>
           </div>
           <div className="flex-grow flex flex-col overflow-y-auto">
@@ -129,9 +129,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <div className="flex items-center justify-between h-16 px-4 border-b border-border bg-card">
           <Link href="/" className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-              <span className="text-primary-foreground font-semibold">GL</span>
+              <span className="text-primary-foreground font-semibold">GH</span>
             </div>
-            <span className="text-lg font-semibold">Grand Luxury</span>
+           
           </Link>
           <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
             <SheetTrigger asChild>
@@ -144,9 +144,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <div className="flex items-center h-16 px-4 border-b border-border">
                   <Link href="/" className="flex items-center gap-2" onClick={() => setIsMobileNavOpen(false)}>
                     <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
-                      <span className="text-primary-foreground font-semibold">GL</span>
+                      <span className="text-primary-foreground font-semibold">GH</span>
                     </div>
-                    <span className="text-lg font-semibold">Grand Luxury</span>
+                    <span className="text-lg font-semibold">Global Hotel</span>
                   </Link>
                   <Button variant="ghost" size="icon" className="ml-auto" onClick={() => setIsMobileNavOpen(false)}>
                     <X className="h-5 w-5" />

@@ -89,7 +89,7 @@ export default function RoomsPage() {
   return (
     <>
       {/* Header */}
-      <section className="bg-hotel-800 text-white py-16 md:py-24">
+      <section className="bg-hotel-800 text-black py-16  md:py-24">
         <div className="container text-center">
           <h1 className="text-3xl md:text-5xl font-bold mb-4">Our Rooms & Suites</h1>
           <p className="text-hotel-100 max-w-2xl mx-auto">
@@ -100,7 +100,7 @@ export default function RoomsPage() {
       </section>
 
       {/* Rooms Grid */}
-      <section className="py-16 container">
+      <section className="py-8 container">
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {rooms.map((room) => (
             <Card key={room.id} className="overflow-hidden">

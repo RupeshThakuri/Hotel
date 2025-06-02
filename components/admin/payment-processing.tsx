@@ -169,7 +169,7 @@ export function PaymentProcessing() {
                         <SelectItem value="custom">Custom Item</SelectItem>
                         {menuItems.map((item) => (
                           <SelectItem key={item.id} value={item.id}>
-                            {item.name} - ${item.price.toFixed(2)}
+                            {item.name} - {item.price.toFixed(2)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -233,7 +233,7 @@ export function PaymentProcessing() {
                       {items.map((item) => (
                         <TableRow key={item.id}>
                           <TableCell>{item.name}</TableCell>
-                          <TableCell className="text-right">${item.price.toFixed(2)}</TableCell>
+                          <TableCell className="text-right">{item.price.toFixed(2)}</TableCell>
                           <TableCell>
                             <div className="flex items-center justify-center">
                               <Button
@@ -278,16 +278,16 @@ export function PaymentProcessing() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Subtotal</span>
-                    <span>${subtotal.toFixed(2)}</span>
+                    <span>Rs{subtotal.toFixed(2)}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm">Tax (8%)</span>
-                    <span>${tax.toFixed(2)}</span>
+                    <span>Rs{tax.toFixed(2)}</span>
                   </div>
                   <Separator />
                   <div className="flex items-center justify-between font-medium">
                     <span>Total</span>
-                    <span>${total.toFixed(2)}</span>
+                    <span>Rs{total.toFixed(2)}</span>
                   </div>
                 </div>
 
@@ -357,9 +357,9 @@ export function PaymentProcessing() {
             <DialogDescription>Review the receipt before printing</DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-4 mt-2">
             <div className="text-center">
-              <h3 className="text-lg font-bold">Grand Luxury Hotel</h3>
+              <h3 className="text-lg font-bold">Global Hotel</h3>
               <p className="text-sm text-muted-foreground">123 Luxury Avenue, City</p>
               <p className="text-sm text-muted-foreground">Tel: (123) 456-7890</p>
             </div>
@@ -408,9 +408,9 @@ export function PaymentProcessing() {
                   {items.map((item) => (
                     <TableRow key={item.id}>
                       <TableCell className="text-sm">{item.name}</TableCell>
-                      <TableCell className="text-right text-sm">${item.price.toFixed(2)}</TableCell>
+                      <TableCell className="text-right text-sm">Rs.{item.price.toFixed(2)}</TableCell>
                       <TableCell className="text-center text-sm">{item.quantity}</TableCell>
-                      <TableCell className="text-right text-sm">${(item.price * item.quantity).toFixed(2)}</TableCell>
+                      <TableCell className="text-right text-sm">Rs.{(item.price * item.quantity).toFixed(2)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -420,16 +420,16 @@ export function PaymentProcessing() {
             <div className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Subtotal:</span>
-                <span>${subtotal.toFixed(2)}</span>
+                <span>Rs.{subtotal.toFixed(2)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Tax (8%):</span>
-                <span>${tax.toFixed(2)}</span>
+                <span>Rs.{tax.toFixed(2)}</span>
               </div>
               <Separator />
               <div className="flex justify-between font-medium">
                 <span>Total:</span>
-                <span>${total.toFixed(2)}</span>
+                <span>Rs.{total.toFixed(2)}</span>
               </div>
             </div>
 

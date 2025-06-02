@@ -72,7 +72,7 @@ export default function BookingPage() {
   return (
     <>
       {/* Header */}
-      <section className="bg-hotel-800 text-white py-12">
+      <section className="bg-hotel-800 text-black py-12">
         <div className="container text-center">
           <h1 className="text-3xl md:text-4xl font-bold mb-2">Book Your Stay</h1>
           <p className="text-hotel-100">Fill out the form below to reserve your room</p>
@@ -269,11 +269,11 @@ export default function BookingPage() {
                 <div className="space-y-1">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Room Rate:</span>
-                    <span>${selectedRoomData?.price || 0}/night</span>
+                    <span>{selectedRoomData?.price || 0}/night</span>
                   </div>
                   <div className="flex justify-between font-bold text-lg">
                     <span>Total:</span>
-                    <span>${totalPrice}</span>
+                    <span>{totalPrice}</span>
                   </div>
                 </div>
 

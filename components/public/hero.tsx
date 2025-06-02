@@ -17,7 +17,7 @@ export default function HomePage() {
           priority
         />
         <div className="absolute inset-0 flex flex-col items-center justify-center text-center text-white p-4">
-          <h1 className="text-4xl md:text-6xl font-bold mb-4">Welcome to Luxury Hotel</h1>
+          <h1 className="text-4xl md:text-6xl font-bold mb-4">Welcome to GLobal Hotel</h1>
           <p className="text-xl md:text-2xl mb-8 max-w-2xl">
             Experience unparalleled comfort and luxury during your stay
           </p>
@@ -89,7 +89,7 @@ export default function HomePage() {
       </section>
 
       {/* Featured Rooms */}
-      <section className="py-16 md:py-24 container">
+      <section className=" md:py-8 container">
         <h2 className="text-3xl md:text-4xl font-bold text-center mb-12">Featured Rooms</h2>
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           {[
@@ -149,7 +149,7 @@ export default function HomePage() {
       </section>
 
       {/* CTA Section */}
-      <section className="bg-hotel-800 text-white py-16">
+      <section className="bg-hotel-800 text-black py-8">
         <div className="container text-center">
           <h2 className="text-3xl md:text-4xl font-bold mb-6">Ready for an Unforgettable Stay?</h2>
           <p className="text-hotel-100 mb-8 max-w-2xl mx-auto">

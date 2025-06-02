@@ -218,7 +218,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
                           <td className="p-2">{new Date(booking.checkIn).toLocaleDateString()}</td>
                           <td className="p-2">{new Date(booking.checkOut).toLocaleDateString()}</td>
                           <td className="p-2">{booking.nights}</td>
-                          <td className="p-2 text-right font-medium">${booking.total.toLocaleString()}</td>
+                          <td className="p-2 text-right font-medium">Rs.{booking.total.toLocaleString()}</td>
                         </tr>
                       ))}
                     </tbody>
