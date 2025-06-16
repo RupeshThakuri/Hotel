@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   ArrowUpDown,
   Bath,
@@ -14,6 +14,11 @@ import {
   User,
   Wifi,
   Wrench,
+  Tv,
+  Snowflake,
+  CupSoda,
+  Plus,
+  Upload
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -26,7 +31,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from "@/components/ui/dialog"
+
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -35,6 +42,8 @@ import { Textarea } from "@/components/ui/textarea"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import type { Room, RoomStatus, RoomType } from "@/types"
 import { CustomerDetailsDialog } from "@/components/admin/customer-details-dialog"
+import { Separator } from "@/components/ui/separator"
+import { Checkbox } from "@/components/ui/checkbox"
 
 export function RoomCards() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -44,208 +53,124 @@ export function RoomCards() {
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
   const [showCustomerDetails, setShowCustomerDetails] = useState(false)
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null)
+  const [rooms, setRooms] = useState<Room[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showAddRoomDialog, setShowAddRoomDialog] = useState(false)
 
   // Mock room data - would be replaced with API calls
-  const rooms: Room[] = [
-    {
-      id: 101,
-      roomNumber: "101",
-      type: "Standard",
-      status: "available",
-      floor: 1,
-      price: 150,
-      lastCleaned: "Today",
-      images: ["/placeholder.svg?height=200&width=300"],
-      features: ["Wi-Fi", "TV", "Air Conditioning", "Mini Bar"],
-      description: "Comfortable standard room with all basic amenities. Perfect for business travelers or short stays.",
-      capacity: 2,
-      area: 28,
-      bedType: "Queen",
-      createdAt: "2022-01-01",
-      updatedAt: "2023-01-01",
-    },
-    {
-      id: 102,
-      roomNumber: "102",
-      type: "Standard",
-      status: "occupied",
-      floor: 1,
-      price: 150,
-      lastCleaned: "Yesterday",
-      images: ["/placeholder.svg?height=200&width=300"],
-      features: ["Wi-Fi", "TV", "Air Conditioning", "Mini Bar"],
-      description: "Comfortable standard room with all basic amenities. Perfect for business travelers or short stays.",
-      capacity: 2,
-      area: 28,
-      bedType: "Queen",
-      createdAt: "2022-01-01",
-      updatedAt: "2023-01-01",
-    },
-    {
-      id: 201,
-      roomNumber: "201",
-      type: "Deluxe",
-      status: "available",
-      floor: 2,
-      price: 250,
-      lastCleaned: "Today",
-      images: ["/placeholder.svg?height=200&width=300"],
-      features: ["Wi-Fi", "TV", "Air Conditioning", "Mini Bar", "Desk", "Safe", "Bathtub"],
-      description:
-        "Spacious deluxe room with upgraded amenities and city views. Ideal for those wanting extra comfort.",
-      capacity: 2,
-      area: 35,
-      bedType: "King",
-      createdAt: "2022-01-01",
-      updatedAt: "2023-01-01",
-    },
-    {
-      id: 202,
-      roomNumber: "202",
-      type: "Deluxe",
-      status: "maintenance",
-      floor: 2,
-      price: 250,
-      lastCleaned: "3 days ago",
-      images: ["/placeholder.svg?height=200&width=300"],
-      features: ["Wi-Fi", "TV", "Air Conditioning", "Mini Bar", "Desk", "Safe", "Bathtub"],
-      description:
-        "Spacious deluxe room with upgraded amenities and city views. Ideal for those wanting extra comfort.",
-      capacity: 2,
-      area: 35,
-      bedType: "King",
-      createdAt: "2022-01-01",
-      updatedAt: "2023-01-01",
-    },
-    {
-      id: 301,
-      roomNumber: "301",
-      type: "Suite",
-      status: "occupied",
-      floor: 3,
-      price: 450,
-      lastCleaned: "Yesterday",
-      images: ["/placeholder.svg?height=200&width=300"],
-      features: [
-        "Wi-Fi",
-        "TV",
-        "Air Conditioning",
-        "Mini Bar",
-        "Desk",
-        "Safe",
-        "Bathtub",
-        "Separate Living Area",
-        "Coffee Machine",
-      ],
-      description:
-        "Luxurious suite with separate living area and premium amenities. Perfect for longer stays or special occasions.",
-      capacity: 3,
-      area: 55,
-      bedType: "King",
-      createdAt: "2022-01-01",
-      updatedAt: "2023-01-01",
-    },
-    {
-      id: 302,
-      roomNumber: "302",
-      type: "Suite",
-      status: "reserved",
-      floor: 3,
-      price: 450,
-      lastCleaned: "Today",
-      images: ["/placeholder.svg?height=200&width=300"],
-      features: [
-        "Wi-Fi",
-        "TV",
-        "Air Conditioning",
-        "Mini Bar",
-        "Desk",
-        "Safe",
-        "Bathtub",
-        "Separate Living Area",
-        "Coffee Machine",
-      ],
-      description:
-        "Luxurious suite with separate living area and premium amenities. Perfect for longer stays or special occasions.",
-      capacity: 3,
-      area: 55,
-      bedType: "King",
-      createdAt: "2022-01-01",
-      updatedAt: "2023-01-01",
-    },
-    {
-      id: 401,
-      roomNumber: "401",
-      type: "Presidential",
-      status: "occupied",
-      floor: 4,
-      price: 1200,
-      lastCleaned: "Yesterday",
-      images: ["/placeholder.svg?height=200&width=300"],
-      features: [
-        "Wi-Fi",
-        "TV",
-        "Air Conditioning",
-        "Mini Bar",
-        "Desk",
-        "Safe",
-        "Bathtub",
-        "Separate Living Area",
-        "Coffee Machine",
-        "Private Terrace",
-        "Dining Table",
-        "Premium Toiletries",
-      ],
-      description:
-        "Our most prestigious accommodation featuring the finest amenities, stunning views, and unparalleled luxury.",
-      capacity: 4,
-      area: 90,
-      bedType: "King",
-      createdAt: "2022-01-01",
-      updatedAt: "2023-01-01",
-    },
-    {
-      id: 501,
-      roomNumber: "501",
-      type: "Penthouse",
-      status: "maintenance",
-      floor: 5,
-      price: 2000,
-      lastCleaned: "5 days ago",
-      images: ["/placeholder.svg?height=200&width=300"],
-      features: [
-        "Wi-Fi",
-        "TV",
-        "Air Conditioning",
-        "Mini Bar",
-        "Desk",
-        "Safe",
-        "Bathtub",
-        "Separate Living Area",
-        "Coffee Machine",
-        "Private Terrace",
-        "Dining Table",
-        "Premium Toiletries",
-        "Kitchen",
-        "Private Elevator",
-      ],
-      description:
-        "Exclusive penthouse suite with panoramic city views, multiple rooms, and the ultimate luxury experience.",
-      capacity: 6,
-      area: 120,
-      bedType: "King",
-      createdAt: "2022-01-01",
-      updatedAt: "2023-01-01",
-    },
-  ]
+
+  useEffect(() => {
+    fetch("http://localhost:8000/api/rooms")
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Fetched rooms:", data);
+        if (Array.isArray(data)) {
+          setRooms(data);
+        } else {
+          console.error("Unexpected API response format", data);
+        }
+        setLoading(false);
+      })
+      .catch((err) => {
+        console.error("Error fetching rooms:", err);
+        setLoading(false);
+      });
+  }, []);
+
+
+  const handleAddRoom = async () => {
+    const formData = new FormData();
+
+    // Append all fields (including JSON features)
+    formData.append("room_number", newRoom.room_number);
+    formData.append("floor", newRoom.floor);
+    formData.append("type", newRoom.type);
+    formData.append("status", newRoom.status);
+    formData.append("bed_type", newRoom.bed_type);
+    formData.append("price", newRoom.price);
+    formData.append("capacity", newRoom.capacity);
+    formData.append("area", newRoom.area);
+    formData.append("description", newRoom.description || "");
+    formData.append("status", newRoom.status);
+    formData.append("features", JSON.stringify(newRoom.features || [])); // Ensure valid JSON
+
+    // Append single image (if exists)
+    if (newRoom.image) {
+      formData.append("image", newRoom.image); // Key must match backend ('image')
+    }
+
+    try {
+      const response = await fetch("http://localhost:8000/api/rooms", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          // Do NOT set Content-Type for FormData (browser auto-sets it)
+        },
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || "Failed to create room");
+      }
+
+      const result = await response.json();
+      alert("Room created successfully!");
+      setShowAddRoomDialog(false);
+    } catch (error) {
+      console.error("Error:", error);
+      alert(error.message || "Something went wrong");
+    }
+  };
+
+  const handleFeatureToggle = (feature: string) => {
+    setNewRoom((prev) => ({
+      ...prev,
+      features: prev.features.includes(feature)
+        ? prev.features.filter((f) => f !== feature)
+        : [...prev.features, feature],
+    }))
+  }
+
+  const [newRoom, setNewRoom] = useState({
+      room_number: "",
+      type: "",
+      price: "",
+      capacity: "",
+      area: "",
+      bed_type: "",
+      floor: "",
+      features: [] as string[],
+      description: "",
+      image: null as File | null,
+      status: "" ,
+      last_cleaned: new Date().toISOString().split("T")[0], // Default to today
+    })
+
 
   const roomTypes: RoomType[] = ["Standard", "Deluxe", "Suite", "Presidential", "Penthouse"]
   const statuses: RoomStatus[] = ["available", "occupied", "reserved", "maintenance"]
 
+  const bedTypes = ["Single", "Double", "Queen", "King", "Twin"]
+  const availableFeatures = [
+    "WiFi",
+    "Air Conditioning",
+    "Mini Bar",
+    "TV",
+    "Balcony",
+    "Ocean View",
+    "Room Service",
+    "Safe",
+    "Jacuzzi",
+    "Kitchenette",
+    "Workspace",
+    "Gym Access",
+  ]
+
   // Filter rooms based on search, status, and type
   const filteredRooms = rooms.filter((room) => {
     const matchesSearch =
-      room.roomNumber.includes(searchQuery) || room.type.toLowerCase().includes(searchQuery.toLowerCase())
+      room.room_number.includes(searchQuery) || room.type.toLowerCase().includes(searchQuery.toLowerCase())
 
     const matchesStatus = statusFilter === "all" || room.status === statusFilter
     const matchesType = typeFilter === "all" || room.type === typeFilter
@@ -263,7 +188,7 @@ export function RoomCards() {
     return 0
   })
 
-  const getStatusBadge = (status: RoomStatus) => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
       case "available":
         return <Badge className="bg-green-500">Available</Badge>
@@ -284,16 +209,18 @@ export function RoomCards() {
 
   const getRoomFeatureIcon = (feature: string) => {
     switch (feature.toLowerCase()) {
-      case "wi-fi":
-        return <Wifi className="h-4 w-4" />
-      case "coffee machine":
-        return <Coffee className="h-4 w-4" />
-      case "bathtub":
-        return <Bath className="h-4 w-4" />
+      case "wifi":
+        return <Wifi className="w-4 h-4" />;
+      case "tv":
+        return <Tv className="w-4 h-4" />;
+      case "ac":
+        return <Snowflake className="w-4 h-4" />;
+      case "mini bar":
+        return <CupSoda className="w-4 h-4" />;
       default:
-        return null
+        return null; // or a generic icon
     }
-  }
+  };
 
   const togglePriceSort = () => {
     if (priceSort === null) {
@@ -305,6 +232,10 @@ export function RoomCards() {
     }
   }
 
+
+
+
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -312,7 +243,218 @@ export function RoomCards() {
           <h1 className="text-3xl font-bold tracking-tight">Room Management</h1>
           <p className="text-muted-foreground">Manage hotel rooms and their status</p>
         </div>
+
+        <Dialog open={showAddRoomDialog} onOpenChange={setShowAddRoomDialog}>
+          <DialogTrigger asChild>
+            <Button className="bg-primary hover:bg-primary/90 text-primary-foreground shadow-md">
+              <Plus className="mr-2 h-4 w-4" />
+              Add Room
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Add New Room</DialogTitle>
+              <DialogDescription>Create a new room by filling in the details below.</DialogDescription>
+            </DialogHeader>
+
+            <div className="grid gap-6 py-4">
+              {/* Basic Information */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Basic Information</h3>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="room_number">Room Number *</Label>
+                    <Input
+                      id="room_number"
+                      placeholder="e.g., 101"
+                      value={newRoom.room_number}
+                      onChange={(e) => setNewRoom((prev) => ({ ...prev, room_number: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="floor">Floor *</Label>
+                    <Input
+                      id="floor"
+                      type="number"
+                      placeholder="e.g., 1"
+                      value={newRoom.floor}
+                      onChange={(e) => setNewRoom((prev) => ({ ...prev, floor: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="type">Room Type *</Label>
+                    <Select
+                      value={newRoom.type}
+                      onValueChange={(value) => setNewRoom((prev) => ({ ...prev, type: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select room type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roomTypes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                   <div className="space-y-2">
+                    <Label htmlFor="status">Status*</Label>
+                    <Select
+                      value={newRoom.status}
+                      onValueChange={(value) => setNewRoom((prev) => ({ ...prev, status: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select room type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {statuses.map((status) => (
+                          <SelectItem key={status} value={status}>
+                            {status}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="bed_type">Bed Type *</Label>
+                    <Select
+                      value={newRoom.bed_type}
+                      onValueChange={(value) => setNewRoom((prev) => ({ ...prev, bed_type: value }))}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select bed type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {bedTypes.map((type) => (
+                          <SelectItem key={type} value={type}>
+                            {type}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Room Details */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Room Details</h3>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="price">Price per Night *</Label>
+                    <Input
+                      id="price"
+                      type="number"
+                      placeholder="120"
+                      value={newRoom.price}
+                      onChange={(e) => setNewRoom((prev) => ({ ...prev, price: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="capacity">Guest Capacity *</Label>
+                    <Input
+                      id="capacity"
+                      type="number"
+                      placeholder="2"
+                      value={newRoom.capacity}
+                      onChange={(e) => setNewRoom((prev) => ({ ...prev, capacity: e.target.value }))}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="area">Area (m²) *</Label>
+                    <Input
+                      id="area"
+                      type="number"
+                      placeholder="25"
+                      value={newRoom.area}
+                      onChange={(e) => setNewRoom((prev) => ({ ...prev, area: e.target.value }))}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    placeholder="Describe the room's features and ambiance..."
+                    value={newRoom.description}
+                    onChange={(e) => setNewRoom((prev) => ({ ...prev, description: e.target.value }))}
+                    rows={3}
+                  />
+                </div>
+              
+              </div>
+
+              <Separator />
+
+              {/* Features & Amenities */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Features & Amenities</h3>
+                <div className="grid grid-cols-2 gap-3">
+                  {availableFeatures.map((feature) => (
+                    <div key={feature} className="flex items-center space-x-2">
+                      <Checkbox
+                        id={feature}
+                        checked={newRoom.features.includes(feature)}
+                        onCheckedChange={() => handleFeatureToggle(feature)}
+                      />
+                      <Label htmlFor={feature} className="text-sm font-normal">
+                        {feature}
+                      </Label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <Separator />
+
+              {/* Image Upload */}
+              <div className="space-y-4">
+                <h3 className="text-lg font-medium">Room Images</h3>
+                <div className="border-2 border-dashed border-muted-foreground/25 rounded-lg p-6 text-center">
+                  <Upload className="mx-auto h-12 w-12 text-muted-foreground/50" />
+                  <div className="mt-4">
+                   
+                 
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const files = e.target.files;
+                        if (files && files.length > 0) {
+                          setNewRoom((prev) => ({ ...prev, image: files[0] }));
+                        }
+                      }}
+                    />
+                    <p className="text-sm text-muted-foreground mt-2">Upload room photos (JPG, PNG up to 10MB each)</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowAddRoomDialog(false)}>
+                Cancel
+              </Button>
+              <Button onClick={handleAddRoom}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Room
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
+
+
+
+
 
       <Tabs defaultValue="all" className="space-y-4">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
@@ -368,13 +510,15 @@ export function RoomCards() {
         </div>
 
         <TabsContent value="all" className="m-0">
+
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {sortedRooms.map((room) => (
               <Card key={room.id} className="overflow-hidden">
                 <div className="aspect-video relative">
                   <img
-                    src={room.images[0] || "/placeholder.svg"}
-                    alt={`Room ${room.roomNumber}`}
+                    src={room.image || "/placeholder.svg"}
+                    alt={`Room ${room.room_number}`}
                     className="object-cover w-full h-full"
                   />
                   <div className="absolute top-2 right-2">{getStatusBadge(room.status)}</div>
@@ -382,7 +526,7 @@ export function RoomCards() {
                 <CardHeader className="p-4">
                   <div className="flex justify-between items-start">
                     <div>
-                      <CardTitle className="text-lg">Room {room.roomNumber}</CardTitle>
+                      <CardTitle className="text-lg">Room {room.room_number}</CardTitle>
                       <CardDescription>{room.type}</CardDescription>
                     </div>
                     <div className="text-right">
@@ -412,7 +556,7 @@ export function RoomCards() {
                     </div>
                     <div className="flex items-center gap-1">
                       <BedDouble className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>{room.bedType}</span>
+                      <span>{room.bed_type}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -447,16 +591,17 @@ export function RoomCards() {
                   <Card key={room.id} className="overflow-hidden">
                     <div className="aspect-video relative">
                       <img
-                        src={room.images[0] || "/placeholder.svg"}
-                        alt={`Room ${room.roomNumber}`}
+                        src={room.image ? `/storage/${room.image}` : "/placeholder.svg"}
+                        alt={`Room ${room.room_number}`}
                         className="object-cover w-full h-full"
                       />
-                      <div className="absolute top-2 right-2">{getStatusBadge(room.status)}</div>
+
+                      <div className="absolute top-2 right-2">{room.status} </div>
                     </div>
                     <CardHeader className="p-4">
                       <div className="flex justify-between items-start">
                         <div>
-                          <CardTitle className="text-lg">Room {room.roomNumber}</CardTitle>
+                          <CardTitle className="text-lg">Room {room.room_number}</CardTitle>
                           <CardDescription>{room.type}</CardDescription>
                         </div>
                         <div className="text-right">
@@ -486,7 +631,7 @@ export function RoomCards() {
                         </div>
                         <div className="flex items-center gap-1">
                           <BedDouble className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span>{room.bedType}</span>
+                          <span>{room.bed_type}</span>
                         </div>
                       </div>
                     </CardContent>
@@ -520,7 +665,7 @@ export function RoomCards() {
           {selectedRoom && (
             <>
               <DialogHeader>
-                <DialogTitle>Room {selectedRoom.roomNumber} Details</DialogTitle>
+                <DialogTitle>Room {selectedRoom.room_number} Details</DialogTitle>
                 <DialogDescription>
                   {selectedRoom.type} - Floor {selectedRoom.floor}
                 </DialogDescription>
@@ -530,11 +675,11 @@ export function RoomCards() {
                 <div>
                   <div className="relative rounded-md overflow-hidden">
                     <img
-                      src={selectedRoom.images[0] || "/placeholder.svg"}
-                      alt={`Room ${selectedRoom.roomNumber}`}
+                      src={selectedRoom.image || "/placeholder.svg"}
+                      alt={`Room ${selectedRoom.room_number}`}
                       className="w-full aspect-video object-cover"
                     />
-                    <div className="absolute top-2 right-2">{getStatusBadge(selectedRoom.status)}</div>
+                    <div className="absolute top-2 right-2">{selectedRoom.status}</div>
                   </div>
 
                   <div className="mt-4 space-y-3">
@@ -594,7 +739,7 @@ export function RoomCards() {
                           <h4 className="text-sm font-medium">Bed</h4>
                           <div className="flex items-center gap-2">
                             <BedDouble className="h-4 w-4 text-muted-foreground" />
-                            <p className="text-sm">{selectedRoom.bedType}</p>
+                            <p className="text-sm">{selectedRoom.bed_type}</p>
                           </div>
                         </div>
                       </div>
@@ -604,7 +749,7 @@ export function RoomCards() {
                           <h4 className="text-sm font-medium">Last Cleaned</h4>
                           <div className="flex items-center gap-2">
                             <Clock className="h-4 w-4 text-muted-foreground" />
-                            <p className="text-sm">{selectedRoom.lastCleaned}</p>
+                            <p className="text-sm">{selectedRoom.last_cleaned}</p>
                           </div>
                         </div>
                         <div>

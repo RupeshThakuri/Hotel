@@ -129,9 +129,9 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
           <div className="py-4">
             <div className="flex items-start gap-4 mb-6">
               <Avatar className="h-16 w-16">
-                <AvatarImage src={`/placeholder.svg?height=80&width=80`} alt={customer.name} />
+                <AvatarImage src={`/placeholder.svg?height=80&width=80`} alt={customer.full_name} />
                 <AvatarFallback>
-                  {customer.name
+                  {customer.full_name
                     .split(" ")
                     .map((n) => n[0])
                     .join("")}
@@ -140,7 +140,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xl font-bold">{customer.name}</h3>
-                  {customer.vip && <Badge className="bg-amber-500">VIP</Badge>}
+                  {customer.vip && <Badge className="bg-amber-500">VIP</Badge>} 
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
                   <div className="flex items-center gap-2">

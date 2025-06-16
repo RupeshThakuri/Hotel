@@ -27,22 +27,34 @@ export type Permission =
   | "manage:restaurant"
 
 export interface Room {
-  id: number
-  roomNumber: string
-  type: RoomType
-  status: RoomStatus
-  floor: number
-  price: number
-  lastCleaned: string
-  images: string[]
-  features: string[]
-  description: string
-  capacity: number
-  area: number
-  bedType: string
-  createdAt: string
-  updatedAt: string
+  id: number;
+  room_number: string;
+  type: string;
+  status: string;
+  floor: number;
+  price: number;
+  last_cleaned: string;
+  image: string;
+  features: string[];
+  description: string;
+  capacity: number;
+  area: number;
+  bed_type: string;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 export type RoomType = "Standard" | "Deluxe" | "Suite" | "Presidential" | "Penthouse"
 
@@ -50,22 +62,34 @@ export type RoomStatus = "available" | "occupied" | "reserved" | "maintenance"
 
 export interface Customer {
   id: string
-  name: string
+  full_name: string
   email: string
   phone: string
   address: string
   city: string
   country: string
-  postalCode: string
+  postal_code: string
   vip: boolean
-  totalStays: number
-  totalSpent: number
+ 
   lastVisit: string
   notes: string
   createdAt: string
   updatedAt: string
-  deletedAt: string | null
+  deletedAt: string | null 
+
+
+
+
+  
+   
+ 
+   
 }
+
+
+
+ 
+     
 
 export interface Transaction {
   id: string

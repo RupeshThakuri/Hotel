@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Calendar, Download, MoreHorizontal, Search, Trash, UserPlus } from "lucide-react"
+
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -33,9 +34,47 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarComponent } from "@/components/ui/calendar"
 
 export function EmployeeManagement() {
+
+
+  type Department = {
+    id: number;
+    name: string;
+  };
+  type Role = {
+    id: number;
+    name: string;
+  };
+
+
+
+
+
   const [searchQuery, setSearchQuery] = useState("")
   const [departmentFilter, setDepartmentFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
+  const [departmentName, setDepartmentName] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [positionTitle, setPositionTitle] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState("");
+  const [selectedRole, setSelectedRole] = useState("");
+  const [departments, setDepartments] = useState([]);
+  const [roles, setRoles] = useState([]);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [positionId, setPositionId] = useState("");
+  const [departmentId, setDepartmentId] = useState("");
+  const [hireDate, setHireDate] = useState("");
+  const [schedule, setSchedule] = useState("");
+  const [document, setDocument] = useState(null);
+
+  const [positions, setPositions] = useState([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+
+
 
   const employees = [
     {
@@ -140,6 +179,8 @@ export function EmployeeManagement() {
     return matchesSearch && matchesDepartment && matchesStatus
   })
 
+
+
   const getStatusBadge = (status) => {
     switch (status) {
       case "active":
@@ -157,17 +198,133 @@ export function EmployeeManagement() {
     }
   }
 
-  const departments = [
-    "Front Office",
-    "Food & Beverage",
-    "Housekeeping",
-    "Spa & Wellness",
-    "Guest Services",
-    "Engineering",
-    "Human Resources",
-    "Security",
-  ]
+
   const statuses = ["active", "on leave", "inactive"]
+
+
+
+
+  useEffect(() => {
+    // Fetch departments
+    fetch("http://localhost:8000/api/departments")
+      .then((res) => res.json())
+      .then((data) => setDepartments(data))
+      .catch((err) => console.error("Error fetching departments:", err));
+
+    // Fetch roles
+    fetch("http://localhost:8000/api/roles")
+      .then((res) => res.json())
+      .then((data) => setRoles(data))
+      .catch((err) => console.error("Error fetching roles:", err));
+
+
+    fetch("http://localhost:8000/api/positions")
+      .then((res) => res.json())
+      .then((data) => setPositions(data));
+  }, []);
+
+  const handleAddDepartment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setSuccessMessage("");
+
+    try {
+      const response = await fetch("http://127.0.0.1:8000/api/departments", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: departmentName }),
+      });
+
+      if (response.ok) {
+        setSuccessMessage("Department added successfully!");
+        setDepartmentName(""); // clear input
+      } else {
+        const errorData = await response.json();
+        alert("Failed: " + (errorData.message || "Unknown error"));
+      }
+    } catch (error) {
+      console.error("Error submitting form:", error);
+      alert("Something went wrong.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  const handleAddPosition = async (e) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    try {
+      const response = await fetch("http://localhost:8000/api/positions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          title: positionTitle,
+          department_id: selectedDepartment,
+          role_id: selectedRole,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error("Failed: " + errorText);
+      }
+
+      const data = await response.json();
+      setSuccessMessage("Position added successfully.");
+      setPositionTitle("");
+      setSelectedDepartment("");
+      setSelectedRole("");
+    } catch (error) {
+      console.error("Error submitting form:", error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleAddEmployee = async (e) => {
+  e.preventDefault();
+  setIsSubmitting(true);
+
+  const formData = new FormData();
+  formData.append("first_name", firstName);
+  formData.append("last_name", lastName);
+  formData.append("email", email);
+  formData.append("phone", phone);
+  formData.append("position_id", positionId);
+  formData.append("department_id", departmentId);
+  formData.append("hire_date", hireDate);
+  formData.append("schedule", schedule);
+  if (document) {
+    formData.append("document", document);
+  }
+
+  try {
+    const response = await fetch("http://localhost:8000/api/employees", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorData = await response.text();
+      throw new Error("Failed to add employee: " + errorData);
+    }
+
+    const data = await response.json();
+    alert("Employee added successfully!");
+    // Optionally reset form
+  } catch (error) {
+    console.error(error.message);
+  } finally {
+    setIsSubmitting(false);
+  }
+};
+
+
 
   return (
     <div className="flex flex-col gap-6">
@@ -180,95 +337,278 @@ export function EmployeeManagement() {
           <DialogTrigger asChild>
             <Button>
               <UserPlus className="mr-2 h-4 w-4" />
+              Add Position
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[600px]">
+            <form onSubmit={handleAddPosition}>
+              <DialogHeader>
+                <DialogTitle>Add New Position</DialogTitle>
+                <DialogDescription>
+                  Enter the details for the new position. Click save when you're done.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+
+                  {/* Position Name */}
+                  <div className="space-y-2">
+                    <Label htmlFor="position_name">Position Name</Label>
+                    <Input
+                      id="position_name"
+                      value={positionTitle}
+                      onChange={(e) => setPositionTitle(e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  {/* Department Dropdown */}
+                  <div className="space-y-2">
+                    <Label htmlFor="department">Department</Label>
+                    <select
+                      id="department"
+                      value={selectedDepartment}
+                      onChange={(e) => setSelectedDepartment(e.target.value)}
+                      className="border border-gray-300 rounded-md p-2 w-full"
+                      required
+                    >
+                      <option value="">Select a department</option>
+                      {departments.map((dept) => (
+                        <option key={dept.id} value={dept.id}>
+                          {dept.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {/* Role Dropdown */}
+                  <div className="space-y-2 col-span-2">
+                    <Label htmlFor="role">Role</Label>
+                    <select
+                      id="role"
+                      value={selectedRole}
+                      onChange={(e) => setSelectedRole(e.target.value)}
+                      className="border border-gray-300 rounded-md p-2 w-full"
+                      required
+                    >
+                      <option value="">Select a role</option>
+                      {roles.map((role) => (
+                        <option key={role.id} value={role.id}>
+                          {role.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                </div>
+              </div>
+
+              {successMessage && (
+                <p className="text-green-600 text-sm">{successMessage}</p>
+              )}
+
+              <DialogFooter>
+                <Button type="submit" disabled={isLoading}>
+                  {isLoading ? "Saving..." : "Save Changes"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button>
+              <UserPlus className="mr-2 h-4 w-4" />
+              Add Department
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[600px]">
+            <form onSubmit={handleAddDepartment}>
+              <DialogHeader>
+                <DialogTitle>Add New Department</DialogTitle>
+                <DialogDescription>
+                  Enter the details for the new department. Click save when you're done.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="department_name">Department Name</Label>
+                    <Input
+                      id="department_name"
+                      value={departmentName}
+                      onChange={(e) => setDepartmentName(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+              </div>
+              {successMessage && (
+                <p className="text-green-600 text-sm">{successMessage}</p>
+              )}
+              <DialogFooter>
+                <Button type="submit" disabled={isLoading}>
+                  {isLoading ? "Saving..." : "Save Department"}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button>
+              <UserPlus className="mr-2 h-4 w-4" />
               Add Employee
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[600px]">
-            <DialogHeader>
-              <DialogTitle>Add New Employee</DialogTitle>
-              <DialogDescription>
-                Enter the details for the new employee. Click save when you're done.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="first-name">First Name</Label>
-                  <Input id="first-name" />
+            <form onSubmit={handleAddEmployee} encType="multipart/form-data">
+              <DialogHeader>
+                <DialogTitle>Add New Employee</DialogTitle>
+                <DialogDescription>
+                  Enter the details for the new employee. Click save when you're done.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="grid gap-4 py-4">
+                {/* Name Fields */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="first-name">First Name</Label>
+                    <Input
+                      id="first-name"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="last-name">Last Name</Label>
+                    <Input
+                      id="last-name"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="last-name">Last Name</Label>
-                  <Input id="last-name" />
+
+                {/* Email and Phone */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="phone">Phone</Label>
+                    <Input
+                      id="phone"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      required
+                    />
+                  </div>
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input id="email" type="email" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="phone">Phone</Label>
-                  <Input id="phone" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="position">Position</Label>
-                  <Input id="position" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="department">Department</Label>
-                  <Select>
-                    <SelectTrigger id="department">
-                      <SelectValue placeholder="Select department" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {departments.map((department) => (
-                        <SelectItem key={department} value={department}>
-                          {department}
-                        </SelectItem>
+
+                {/* Position and Department */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="position">Position</Label>
+                    <select
+                      id="position"
+                      value={positionId}
+                      onChange={(e) => setPositionId(e.target.value)}
+                      className="border border-gray-300 rounded-md p-2 w-full"
+                      required
+                    >
+                      <option value="">Select a position</option>
+                      {positions.map((pos) => (
+                        <option key={pos.id} value={pos.id}>
+                          {pos.name}
+                        </option>
                       ))}
-                    </SelectContent>
-                  </Select>
+                    </select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="department">Department</Label>
+                    <select
+                      id="department"
+                      value={departmentId}
+                      onChange={(e) => setDepartmentId(e.target.value)}
+                      className="border border-gray-300 rounded-md p-2 w-full"
+                      required
+                    >
+                      <option value="">Select a department</option>
+                      {departments.map((dept) => (
+                        <option key={dept.id} value={dept.id}>
+                          {dept.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Hire Date and Schedule */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="hire-date">Hire Date</Label>
+                    <Input
+                      id="hire-date"
+                      type="date"
+                      value={hireDate}
+                      onChange={(e) => setHireDate(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="schedule">Schedule</Label>
+                    <select
+                      id="schedule"
+                      value={schedule}
+                      onChange={(e) => setSchedule(e.target.value)}
+                      className="border border-gray-300 rounded-md p-2 w-full"
+                      required
+                    >
+                      <option value="">Select schedule</option>
+                      <option value="morning">Morning Shift (6AM-2PM)</option>
+                      <option value="afternoon">Afternoon Shift (10AM-6PM)</option>
+                      <option value="evening">Evening Shift (2PM-10PM)</option>
+                      <option value="night">Night Shift (10PM-6AM)</option>
+                      <option value="regular">Regular (9AM-5PM)</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Document Upload */}
+                <div className="space-y-2">
+                  <Label htmlFor="document">Upload Document</Label>
+                  <Input
+                    id="document"
+                    type="file"
+                    accept=".pdf,.doc,.docx,.jpg,.png"
+                    onChange={(e) => setDocument(e.target.files[0])}
+                  />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="hire-date">Hire Date</Label>
-                  <Popover>
-                    <PopoverTrigger asChild>
-                      <Button variant="outline" className="w-full justify-start text-left font-normal">
-                        <Calendar className="mr-2 h-4 w-4" />
-                        <span>Pick a date</span>
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                      <CalendarComponent mode="single" initialFocus />
-                    </PopoverContent>
-                  </Popover>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="schedule">Schedule</Label>
-                  <Select>
-                    <SelectTrigger id="schedule">
-                      <SelectValue placeholder="Select schedule" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="morning">Morning Shift (6AM-2PM)</SelectItem>
-                      <SelectItem value="afternoon">Afternoon Shift (10AM-6PM)</SelectItem>
-                      <SelectItem value="evening">Evening Shift (2PM-10PM)</SelectItem>
-                      <SelectItem value="night">Night Shift (10PM-6AM)</SelectItem>
-                      <SelectItem value="regular">Regular (9AM-5PM)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button type="submit">Save Employee</Button>
-            </DialogFooter>
+
+              <DialogFooter>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting ? "Saving..." : "Save Employee"}
+                </Button>
+              </DialogFooter>
+            </form>
           </DialogContent>
         </Dialog>
+
       </div>
 
       <Tabs defaultValue="employees" className="space-y-4">
@@ -295,11 +635,7 @@ export function EmployeeManagement() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Departments</SelectItem>
-                {departments.map((department) => (
-                  <SelectItem key={department} value={department}>
-                    {department}
-                  </SelectItem>
-                ))}
+
               </SelectContent>
             </Select>
             <Select value={statusFilter} onValueChange={setStatusFilter}>

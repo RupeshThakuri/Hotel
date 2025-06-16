@@ -41,117 +41,28 @@ export function CustomerManagement() {
   const [sortBy, setSortBy] = useState("name")
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc")
 
+    const [customers, setCustomers] = useState<Customer[]>([]);
   // Mock customer data - would be replaced with API calls
-  const [customers, setCustomers] = useState<Customer[]>([
-    {
-      id: "c001",
-      name: "John Smith",
-      email: "john.smith@example.com",
-      phone: "(123) 456-7890",
-      address: "123 Main St",
-      city: "New York",
-      country: "USA",
-      postalCode: "10001",
-      vip: true,
-      totalStays: 15,
-      totalSpent: 8500,
-      lastVisit: "2023-04-15",
-      notes: "Prefers rooms with city view",
-      createdAt: "2020-03-15",
-      updatedAt: "2023-04-15",
-      deletedAt: null,
-    },
-    {
-      id: "c002",
-      name: "Sarah Johnson",
-      email: "sarah.johnson@example.com",
-      phone: "(234) 567-8901",
-      address: "456 Park Ave",
-      city: "Chicago",
-      country: "USA",
-      postalCode: "60601",
-      vip: false,
-      totalStays: 3,
-      totalSpent: 1200,
-      lastVisit: "2023-05-22",
-      notes: "",
-      createdAt: "2022-01-10",
-      updatedAt: "2023-05-22",
-      deletedAt: null,
-    },
-    {
-      id: "c003",
-      name: "Michael Brown",
-      email: "michael.brown@example.com",
-      phone: "(345) 678-9012",
-      address: "789 Oak St",
-      city: "Los Angeles",
-      country: "USA",
-      postalCode: "90001",
-      vip: true,
-      totalStays: 8,
-      totalSpent: 4200,
-      lastVisit: "2023-03-05",
-      notes: "Allergic to nuts",
-      createdAt: "2021-06-20",
-      updatedAt: "2023-03-05",
-      deletedAt: null,
-    },
-    {
-      id: "c004",
-      name: "Emma Wilson",
-      email: "emma.wilson@example.com",
-      phone: "(456) 789-0123",
-      address: "321 Pine St",
-      city: "Seattle",
-      country: "USA",
-      postalCode: "98101",
-      vip: false,
-      totalStays: 2,
-      totalSpent: 950,
-      lastVisit: "2023-06-10",
-      notes: "First stay was for honeymoon",
-      createdAt: "2022-12-05",
-      updatedAt: "2023-06-10",
-      deletedAt: "2023-07-01",
-    },
-    {
-      id: "c005",
-      name: "David Lee",
-      email: "david.lee@example.com",
-      phone: "(567) 890-1234",
-      address: "654 Maple Ave",
-      city: "San Francisco",
-      country: "USA",
-      postalCode: "94101",
-      vip: false,
-      totalStays: 1,
-      totalSpent: 450,
-      lastVisit: "2023-02-18",
-      notes: "",
-      createdAt: "2023-02-15",
-      updatedAt: "2023-02-18",
-      deletedAt: "2023-06-20",
-    },
-    {
-      id: "c006",
-      name: "Linda Martinez",
-      email: "linda.martinez@example.com",
-      phone: "(678) 901-2345",
-      address: "987 Cedar Rd",
-      city: "Miami",
-      country: "USA",
-      postalCode: "33101",
-      vip: true,
-      totalStays: 12,
-      totalSpent: 7800,
-      lastVisit: "2023-05-05",
-      notes: "Prefers suite accommodation",
-      createdAt: "2020-08-10",
-      updatedAt: "2023-05-05",
-      deletedAt: null,
-    },
-  ])
+ 
+
+
+    useEffect(() => {
+      fetch("http://localhost:8000/api/customers")
+        .then((res) => res.json())
+        .then((data) => {
+          console.log("Fetched customers:", data);
+          if (Array.isArray(data)) {
+            setCustomers(data);
+          } else {
+            console.error("Unexpected API response format", data);
+          }
+    
+        })
+        .catch((err) => {
+          console.error("Error fetching customers:", err);
+      
+        });
+    }, []);
 
   // Auto-clear deleted customers after one month
   useEffect(() => {
@@ -192,7 +103,7 @@ export function CustomerManagement() {
     if (viewMode === "deleted" && !isDeleted) return false
 
     const matchesSearch =
-      customer.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      customer.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
       customer.phone.includes(searchQuery)
 
@@ -211,24 +122,17 @@ export function CustomerManagement() {
 
     switch (sortBy) {
       case "name":
-        valueA = a.name
-        valueB = b.name
+        valueA = a.full_name
+        valueB = b.full_name
         break
       case "lastVisit":
         valueA = a.lastVisit
         valueB = b.lastVisit
         break
-      case "totalStays":
-        valueA = a.totalStays
-        valueB = b.totalStays
-        break
-      case "totalSpent":
-        valueA = a.totalSpent
-        valueB = b.totalSpent
-        break
+    
       default:
-        valueA = a.name
-        valueB = b.name
+        valueA = a.full_name
+        valueB = b.full_name
     }
 
     if (sortOrder === "asc") {
@@ -415,28 +319,27 @@ export function CustomerManagement() {
                       <TableHead>Customer</TableHead>
                       <TableHead>Contact</TableHead>
                       <TableHead className="hidden md:table-cell">Location</TableHead>
-                      <TableHead className="hidden md:table-cell">Last Visit</TableHead>
-                      <TableHead className="hidden md:table-cell">Total Stays</TableHead>
-                      <TableHead>Total Spent</TableHead>
+                     
+                   
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {sortedCustomers.map((customer) => (
+                    {customers.map((customer) => (
                       <TableRow key={customer.id}>
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <Avatar>
-                              <AvatarImage src={`/placeholder.svg?height=40&width=40`} alt={customer.name} />
+                              <AvatarImage src={`/placeholder.svg?height=40&width=40`} alt={customer.full_name} />
                               <AvatarFallback>
-                                {customer.name
+                                {customer.full_name
                                   .split(" ")
                                   .map((n) => n[0])
                                   .join("")}
                               </AvatarFallback>
                             </Avatar>
                             <div>
-                              <p className="font-medium">{customer.name}</p>
+                              <p className="font-medium">{customer.full_name}</p>
                               {customer.vip && <Badge className="bg-amber-500">VIP</Badge>}
                             </div>
                           </div>
@@ -450,11 +353,9 @@ export function CustomerManagement() {
                         <TableCell className="hidden md:table-cell">
                           {customer.city}, {customer.country}
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">
-                          {format(new Date(customer.lastVisit), "MMM d, yyyy")}
-                        </TableCell>
-                        <TableCell className="hidden md:table-cell">{customer.totalStays}</TableCell>
-                        <TableCell>${customer.totalSpent.toLocaleString()}</TableCell>
+                       
+                      
+                       
                         <TableCell className="text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -507,16 +408,16 @@ export function CustomerManagement() {
                           <TableCell>
                             <div className="flex items-center gap-3">
                               <Avatar>
-                                <AvatarImage src={`/placeholder.svg?height=40&width=40`} alt={customer.name} />
+                                <AvatarImage src={`/placeholder.svg?height=40&width=40`} alt={customer.full_name} />
                                 <AvatarFallback>
-                                  {customer.name
+                                  {customer.full_name
                                     .split(" ")
                                     .map((n) => n[0])
                                     .join("")}
                                 </AvatarFallback>
                               </Avatar>
                               <div>
-                                <p className="font-medium">{customer.name}</p>
+                                <p className="font-medium">{customer.full_name}</p>
                                 <p className="text-xs text-muted-foreground">{customer.email}</p>
                               </div>
                             </div>
