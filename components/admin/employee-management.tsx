@@ -32,8 +32,10 @@ import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar as CalendarComponent } from "@/components/ui/calendar"
+import { Employee } from "@/types"
+import { EmployeeDetailsDialog } from "./employee-details-dialog"
 
-export function EmployeeManagement() {
+export function EmployeeManagement({ employeeId }: { employeeId: number }) {
 
 
   type Department = {
@@ -44,6 +46,14 @@ export function EmployeeManagement() {
     id: number;
     name: string;
   };
+
+  type Position = {
+    id: number;
+    title: string;
+    department_id: number;
+    role_id: number;
+  };
+
 
 
 
@@ -58,114 +68,32 @@ export function EmployeeManagement() {
   const [positionTitle, setPositionTitle] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("");
   const [selectedRole, setSelectedRole] = useState("");
-  const [departments, setDepartments] = useState([]);
-  const [roles, setRoles] = useState([]);
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [positionId, setPositionId] = useState("");
-  const [departmentId, setDepartmentId] = useState("");
-  const [hireDate, setHireDate] = useState("");
-  const [schedule, setSchedule] = useState("");
-  const [document, setDocument] = useState(null);
 
-  const [positions, setPositions] = useState([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [employeeData, setEmployeeData] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    position_id: "",
+    hire_date: "",
+    schedule: "",
+    document: "",
+    status: "",  // add this
+  });
+
+
+
+  const [positions, setPositions] = useState<Position[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<number | null>(null);
 
 
 
-  const employees = [
-    {
-      id: 1,
-      name: "John Smith",
-      position: "Front Desk Manager",
-      department: "Front Office",
-      email: "john.smith@grandluxury.com",
-      phone: "(123) 456-7890",
-      status: "active",
-      hireDate: "2020-03-15",
-      schedule: "Morning Shift (6AM-2PM)",
-    },
-    {
-      id: 2,
-      name: "Sarah Johnson",
-      position: "Executive Chef",
-      department: "Food & Beverage",
-      email: "sarah.johnson@grandluxury.com",
-      phone: "(123) 456-7891",
-      status: "active",
-      hireDate: "2019-06-10",
-      schedule: "Evening Shift (2PM-10PM)",
-    },
-    {
-      id: 3,
-      name: "Michael Brown",
-      position: "Housekeeping Supervisor",
-      department: "Housekeeping",
-      email: "michael.brown@grandluxury.com",
-      phone: "(123) 456-7892",
-      status: "active",
-      hireDate: "2021-01-05",
-      schedule: "Morning Shift (6AM-2PM)",
-    },
-    {
-      id: 4,
-      name: "Emma Wilson",
-      position: "Spa Therapist",
-      department: "Spa & Wellness",
-      email: "emma.wilson@grandluxury.com",
-      phone: "(123) 456-7893",
-      status: "on leave",
-      hireDate: "2022-02-20",
-      schedule: "Afternoon Shift (10AM-6PM)",
-    },
-    {
-      id: 5,
-      name: "David Lee",
-      position: "Concierge",
-      department: "Guest Services",
-      email: "david.lee@grandluxury.com",
-      phone: "(123) 456-7894",
-      status: "active",
-      hireDate: "2020-11-15",
-      schedule: "Evening Shift (2PM-10PM)",
-    },
-    {
-      id: 6,
-      name: "Jennifer Garcia",
-      position: "Bartender",
-      department: "Food & Beverage",
-      email: "jennifer.garcia@grandluxury.com",
-      phone: "(123) 456-7895",
-      status: "active",
-      hireDate: "2021-07-12",
-      schedule: "Night Shift (10PM-6AM)",
-    },
-    {
-      id: 7,
-      name: "Robert Martinez",
-      position: "Maintenance Technician",
-      department: "Engineering",
-      email: "robert.martinez@grandluxury.com",
-      phone: "(123) 456-7896",
-      status: "inactive",
-      hireDate: "2019-09-30",
-      schedule: "Morning Shift (6AM-2PM)",
-    },
-    {
-      id: 8,
-      name: "Lisa Anderson",
-      position: "HR Manager",
-      department: "Human Resources",
-      email: "lisa.anderson@grandluxury.com",
-      phone: "(123) 456-7897",
-      status: "active",
-      hireDate: "2018-05-22",
-      schedule: "Regular (9AM-5PM)",
-    },
-  ]
+
 
   const filteredEmployees = employees.filter((employee) => {
     const matchesSearch =
@@ -221,6 +149,23 @@ export function EmployeeManagement() {
     fetch("http://localhost:8000/api/positions")
       .then((res) => res.json())
       .then((data) => setPositions(data));
+
+    fetch("http://localhost:8000/api/employees")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setEmployees(data); // raw array
+        } else if (Array.isArray(data.employees)) {
+          setEmployees(data.employees); // wrapped in employees
+        } else if (Array.isArray(data.data)) {
+          setEmployees(data.data); // wrapped in data
+        } else {
+          console.error("Invalid employee data format:", data);
+          setEmployees([]); // fallback
+        }
+      })
+      .catch((err) => console.error("Error fetching employees:", err));
+
   }, []);
 
   const handleAddDepartment = async (e: React.FormEvent) => {
@@ -251,7 +196,7 @@ export function EmployeeManagement() {
       setIsLoading(false);
     }
   };
-  const handleAddPosition = async (e) => {
+  const handleAddPosition = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
@@ -285,44 +230,60 @@ export function EmployeeManagement() {
       setIsLoading(false);
     }
   };
+  const handleAddEmployee = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
 
-  const handleAddEmployee = async (e) => {
-  e.preventDefault();
-  setIsSubmitting(true);
+    try {
+      const formData = new FormData();
+      formData.append("name", employeeData.name);               // Single name field
+      formData.append("email", employeeData.email);
+      formData.append("phone", employeeData.phone);
+      formData.append("position_id", employeeData.position_id.toString());
+      formData.append("hire_date", employeeData.hire_date);
+      formData.append("schedule", employeeData.schedule);
+      if (employeeData.document) {
+        formData.append("document", employeeData.document);
+      }
 
-  const formData = new FormData();
-  formData.append("first_name", firstName);
-  formData.append("last_name", lastName);
-  formData.append("email", email);
-  formData.append("phone", phone);
-  formData.append("position_id", positionId);
-  formData.append("department_id", departmentId);
-  formData.append("hire_date", hireDate);
-  formData.append("schedule", schedule);
-  if (document) {
-    formData.append("document", document);
-  }
+      const response = await fetch("http://localhost:8000/api/employees", {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          // Don't set Content-Type when sending FormData
+        },
+        body: formData,
+      });
 
-  try {
-    const response = await fetch("http://localhost:8000/api/employees", {
-      method: "POST",
-      body: formData,
-    });
+      if (!response.ok) {
+        const errorData = await response.text();
+        throw new Error("Failed to add employee: " + errorData);
+      }
 
-    if (!response.ok) {
-      const errorData = await response.text();
-      throw new Error("Failed to add employee: " + errorData);
+      const data = await response.json();
+      alert("Employee added successfully!");
+      // Optionally reset form state here:
+      setEmployeeData({
+        name: "",
+        email: "",
+        phone: "",
+        position_id: "",
+        hire_date: "",
+        schedule: "",
+        document: "",
+        status: "",  // Reset status as well
+      });
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setIsSubmitting(false);
     }
+  };
+  const handleViewProfile = (employeeId: number) => {
+    setSelectedEmployeeId(employeeId);
+    setDialogOpen(true);
 
-    const data = await response.json();
-    alert("Employee added successfully!");
-    // Optionally reset form
-  } catch (error) {
-    console.error(error.message);
-  } finally {
-    setIsSubmitting(false);
   }
-};
 
 
 
@@ -463,120 +424,132 @@ export function EmployeeManagement() {
               Add Employee
             </Button>
           </DialogTrigger>
+
           <DialogContent className="sm:max-w-[600px]">
-            <form onSubmit={handleAddEmployee} encType="multipart/form-data">
+            <form onSubmit={handleAddEmployee}>
               <DialogHeader>
                 <DialogTitle>Add New Employee</DialogTitle>
                 <DialogDescription>
-                  Enter the details for the new employee. Click save when you're done.
+                  Fill in employee details and click save.
                 </DialogDescription>
               </DialogHeader>
 
               <div className="grid gap-4 py-4">
-                {/* Name Fields */}
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="first-name">First Name</Label>
-                    <Input
-                      id="first-name"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="last-name">Last Name</Label>
-                    <Input
-                      id="last-name"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
 
-                {/* Email and Phone */}
-                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name">Full Name</Label>
+                    <Input
+                      id="name"
+                      value={employeeData.name}
+                      onChange={(e) =>
+                        setEmployeeData({ ...employeeData, name: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
                     <Input
                       id="email"
                       type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
+                      value={employeeData.email}
+                      onChange={(e) =>
+                        setEmployeeData({ ...employeeData, email: e.target.value })
+                      }
                       required
                     />
                   </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="phone">Phone</Label>
                     <Input
                       id="phone"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
+                      value={employeeData.phone}
+                      onChange={(e) =>
+                        setEmployeeData({ ...employeeData, phone: e.target.value })
+                      }
                       required
                     />
                   </div>
-                </div>
 
-                {/* Position and Department */}
-                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="position">Position</Label>
+                    <Label htmlFor="position_id">Position</Label>
                     <select
-                      id="position"
-                      value={positionId}
-                      onChange={(e) => setPositionId(e.target.value)}
-                      className="border border-gray-300 rounded-md p-2 w-full"
+                      id="position_id"
+                      value={employeeData.position_id}
+                      onChange={(e) =>
+                        setEmployeeData({
+                          ...employeeData,
+                          position_id: parseInt(e.target.value),
+                        })
+                      }
                       required
+                      className="w-full border px-3 py-2 rounded"
                     >
-                      <option value="">Select a position</option>
-                      {positions.map((pos) => (
-                        <option key={pos.id} value={pos.id}>
-                          {pos.name}
+                      <option value="">Select Position</option>
+                      {positions.map((position) => (
+                        <option key={position.id} value={position.id}>
+                          {position.title}
                         </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="department">Department</Label>
-                    <select
-                      id="department"
-                      value={departmentId}
-                      onChange={(e) => setDepartmentId(e.target.value)}
-                      className="border border-gray-300 rounded-md p-2 w-full"
-                      required
-                    >
-                      <option value="">Select a department</option>
-                      {departments.map((dept) => (
-                        <option key={dept.id} value={dept.id}>
-                          {dept.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* Hire Date and Schedule */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="hire-date">Hire Date</Label>
+                    <Label htmlFor="hire_date">Hire Date</Label>
                     <Input
-                      id="hire-date"
+                      id="hire_date"
                       type="date"
-                      value={hireDate}
-                      onChange={(e) => setHireDate(e.target.value)}
+                      value={employeeData.hire_date}
+                      onChange={(e) =>
+                        setEmployeeData({
+                          ...employeeData,
+                          hire_date: e.target.value,
+                        })
+                      }
                       required
                     />
                   </div>
-                  <div className="space-y-2">
+
+
+                  <div className="space-y-2 ">
+                    <Label htmlFor="status">Status</Label>
+                    <select
+                      id="status"
+                      value={employeeData.status}
+                      onChange={(e) =>
+                        setEmployeeData({
+                          ...employeeData,
+                          status: e.target.value,
+                        })
+                      }
+                      required
+                      className="w-full border px-3 py-2 rounded"
+                    >
+                      <option value="">Select status</option>
+                      <option value="active">Active</option>
+                      <option value="suspended">Suspended</option>
+                      <option value="terminated">Terminated</option>
+                      <option value="leave">Leave</option>
+                    </select>
+                  </div>
+
+
+                  <div className="space-y-2 col-span-2">
                     <Label htmlFor="schedule">Schedule</Label>
                     <select
                       id="schedule"
-                      value={schedule}
-                      onChange={(e) => setSchedule(e.target.value)}
-                      className="border border-gray-300 rounded-md p-2 w-full"
+                      value={employeeData.schedule}
+                      onChange={(e) =>
+                        setEmployeeData({
+                          ...employeeData,
+                          schedule: e.target.value,
+                        })
+                      }
                       required
+                      className="w-full border px-3 py-2 rounded"
                     >
                       <option value="">Select schedule</option>
                       <option value="morning">Morning Shift (6AM-2PM)</option>
@@ -586,28 +559,40 @@ export function EmployeeManagement() {
                       <option value="regular">Regular (9AM-5PM)</option>
                     </select>
                   </div>
-                </div>
 
-                {/* Document Upload */}
-                <div className="space-y-2">
-                  <Label htmlFor="document">Upload Document</Label>
-                  <Input
-                    id="document"
-                    type="file"
-                    accept=".pdf,.doc,.docx,.jpg,.png"
-                    onChange={(e) => setDocument(e.target.files[0])}
-                  />
+                  <div className="space-y-2 col-span-2">
+                    <Label htmlFor="document">Document (Optional)</Label>
+                    <textarea
+                      id="document"
+                      value={employeeData.document}
+                      onChange={(e) =>
+                        setEmployeeData({
+                          ...employeeData,
+                          document: e.target.value,
+                        })
+                      }
+                      className="w-full border px-3 py-2 rounded"
+                      rows={4}
+                    />
+                  </div>
+
                 </div>
               </div>
 
+              {successMessage && (
+                <p className="text-green-600 text-sm">{successMessage}</p>
+              )}
+
               <DialogFooter>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Saving..." : "Save Employee"}
+                <Button type="submit" disabled={isLoading}>
+                  {isLoading ? "Saving..." : "Save Employee"}
                 </Button>
               </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
+
+
 
       </div>
 
@@ -616,7 +601,7 @@ export function EmployeeManagement() {
           <TabsList>
             <TabsTrigger value="employees">Employees</TabsTrigger>
             <TabsTrigger value="schedules">Schedules</TabsTrigger>
-            <TabsTrigger value="departments">Departments</TabsTrigger>
+
           </TabsList>
           <div className="flex items-center gap-2">
             <div className="relative">
@@ -679,7 +664,7 @@ export function EmployeeManagement() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredEmployees.map((employee) => (
+                  {employees.map((employee) => (
                     <TableRow key={employee.id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -694,19 +679,28 @@ export function EmployeeManagement() {
                           </Avatar>
                           <div>
                             <p className="font-medium">{employee.name}</p>
-                            <p className="text-xs text-muted-foreground md:hidden">{employee.department}</p>
+                            <p className="text-xs text-muted-foreground md:hidden">
+                              {employee.position?.department?.name || "No Department"}
+                            </p>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell>{employee.position}</TableCell>
-                      <TableCell className="hidden md:table-cell">{employee.department}</TableCell>
+
+                      <TableCell>{employee.position?.title || "No Position"}</TableCell>
+
+                      <TableCell className="hidden md:table-cell">
+                        {employee.position?.department?.name || "No Department"}
+                      </TableCell>
+
                       <TableCell className="hidden md:table-cell">
                         <div className="flex flex-col">
                           <span className="text-xs">{employee.email}</span>
                           <span className="text-xs text-muted-foreground">{employee.phone}</span>
                         </div>
                       </TableCell>
+
                       <TableCell>{getStatusBadge(employee.status)}</TableCell>
+
                       <TableCell className="text-right">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -714,10 +708,15 @@ export function EmployeeManagement() {
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
+
                           <DropdownMenuContent align="end">
                             <DropdownMenuLabel>Actions</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            <DropdownMenuItem>View Profile</DropdownMenuItem>
+
+                            <DropdownMenuItem onClick={() => handleViewProfile(employee.id)}>
+                              View Profile
+                            </DropdownMenuItem>
+                           
                             <DropdownMenuItem>Edit Employee</DropdownMenuItem>
                             <DropdownMenuItem>Manage Schedule</DropdownMenuItem>
                             <DropdownMenuSeparator />
@@ -726,11 +725,18 @@ export function EmployeeManagement() {
                               <span>Delete Employee</span>
                             </DropdownMenuItem>
                           </DropdownMenuContent>
+
                         </DropdownMenu>
+                         <EmployeeDetailsDialog
+                              open={dialogOpen}
+                              onOpenChange={setDialogOpen}
+                              employeeId={selectedEmployeeId}
+                            />
                       </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
+
               </Table>
             </CardContent>
           </Card>
@@ -748,17 +754,6 @@ export function EmployeeManagement() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="departments">
-          <Card>
-            <CardHeader>
-              <CardTitle>Department Management</CardTitle>
-              <CardDescription>Manage hotel departments and roles</CardDescription>
-            </CardHeader>
-            <CardContent className="h-[400px] flex items-center justify-center">
-              <p className="text-muted-foreground">Department management content will appear here</p>
-            </CardContent>
-          </Card>
-        </TabsContent>
       </Tabs>
     </div>
   )

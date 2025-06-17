@@ -61,7 +61,7 @@ export type RoomType = "Standard" | "Deluxe" | "Suite" | "Presidential" | "Penth
 export type RoomStatus = "available" | "occupied" | "reserved" | "maintenance"
 
 export interface Customer {
-  id: string
+  id: number
   full_name: string
   email: string
   phone: string
@@ -125,3 +125,16 @@ export interface Booking {
 }
 
 export type PaymentStatus = "pending" | "partial" | "paid" | "refunded"
+
+
+export type Employee = {
+  id: number
+  name: string
+  position: string
+  department: string
+  email: string
+  phone: string
+  status: "active" | "inactive" | "terminated" // You can expand this based on possible values
+  hireDate: string // ISO date format; consider using `Date` if parsed
+  schedule: string
+}

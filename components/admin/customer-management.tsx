@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { format, formatDistanceToNow, parseISO, subMonths } from "date-fns"
+
 import { Download, MoreHorizontal, Search, SlidersHorizontal, Trash, UserPlus, Undo, Clock } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -33,114 +33,109 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import type { Customer } from "@/types"
+import { useRouter } from "next/navigation"
+import { CustomerDetailsDialog } from "@/components/admin/customer-details-dialog"; // adjust path if needed
 
-export function CustomerManagement() {
+
+
+
+export function CustomerManagement({ customerId }: { customerId: number }) {
   const [searchQuery, setSearchQuery] = useState("")
-  const [statusFilter, setStatusFilter] = useState("all")
+
   const [viewMode, setViewMode] = useState<"active" | "deleted">("active")
-  const [sortBy, setSortBy] = useState("name")
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc")
+  const router = useRouter()
 
-    const [customers, setCustomers] = useState<Customer[]>([]);
+
+  const [customers, setCustomers] = useState<Customer[]>([]);
   // Mock customer data - would be replaced with API calls
- 
 
 
-    useEffect(() => {
-      fetch("http://localhost:8000/api/customers")
-        .then((res) => res.json())
-        .then((data) => {
-          console.log("Fetched customers:", data);
-          if (Array.isArray(data)) {
-            setCustomers(data);
-          } else {
-            console.error("Unexpected API response format", data);
-          }
-    
-        })
-        .catch((err) => {
-          console.error("Error fetching customers:", err);
-      
-        });
-    }, []);
 
-  // Auto-clear deleted customers after one month
+  const [formData, setFormData] = useState({
+    full_name: "",
+    email: "",
+    phone: "",
+    isVip: false,
+    address: "",
+    city: "",
+    country: "",
+    postalCode: "",
+    notes: "",
+
+  });
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null);
+
+  const handleViewDetails = (customerId: number) => {
+    setSelectedCustomerId(customerId);
+    setDialogOpen(true);
+
+  }
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { id, value } = e.target;
+    setFormData((prev) => ({ ...prev, [id.replace("customer-", "")]: value }));
+  };
+
+  const handleVipToggle = () => {
+    setFormData((prev) => ({ ...prev, isVip: !prev.isVip }));
+  };
+
+  const handleSubmit = async () => {
+    try {
+      const payload = {
+        full_name: formData.full_name,
+        email: formData.email,
+        phone: formData.phone,
+        status: formData.isVip ? 'VIP' : 'Regular',
+        address: formData.address,
+        city: formData.city,
+        country: formData.country,
+        postal_code: formData.postalCode,
+        notes: formData.notes,
+      };
+
+      const response = await fetch("http://localhost:8000/api/customers", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (response.ok) {
+        alert("Customer saved successfully!");
+      } else {
+        const error = await response.json();
+        console.error(error);
+        alert("Failed to save customer: " + JSON.stringify(error.errors));
+      }
+    } catch (err) {
+      alert("An error occurred: " + (err as Error).message);
+    }
+  };
+
+
   useEffect(() => {
-    // Only for demo purposes - in production, this would be a server-side task
-    const now = new Date()
-    const oneMonthAgo = subMonths(now, 1)
+    fetch("http://localhost:8000/api/customers")
+      .then((res) => res.json())
+      .then((data) => {
+        console.log("Fetched customers:", data);
+        if (Array.isArray(data)) {
+          setCustomers(data);
+        } else {
+          console.error("Unexpected API response format", data);
+        }
 
-    // Filter out customers deleted more than a month ago
-    const updatedCustomers = customers.filter((customer) => {
-      if (!customer.deletedAt) return true
-      const deletedDate = parseISO(customer.deletedAt)
-      return deletedDate > oneMonthAgo
-    })
+      })
+      .catch((err) => {
+        console.error("Error fetching customers:", err);
 
-    if (updatedCustomers.length !== customers.length) {
-      setCustomers(updatedCustomers)
-    }
-  }, [customers])
+      }); 
+  }, []);
 
-  // Helper function to soft delete a customer
-  const softDeleteCustomer = (id: string) => {
-    setCustomers(
-      customers.map((customer) =>
-        customer.id === id ? { ...customer, deletedAt: new Date().toISOString() } : customer,
-      ),
-    )
-  }
 
-  // Helper function to restore a deleted customer
-  const restoreCustomer = (id: string) => {
-    setCustomers(customers.map((customer) => (customer.id === id ? { ...customer, deletedAt: null } : customer)))
-  }
 
-  // Filter customers based on active/deleted status
-  const filteredCustomers = customers.filter((customer) => {
-    const isDeleted = customer.deletedAt !== null
-    if (viewMode === "active" && isDeleted) return false
-    if (viewMode === "deleted" && !isDeleted) return false
-
-    const matchesSearch =
-      customer.full_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      customer.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      customer.phone.includes(searchQuery)
-
-    const matchesStatus =
-      statusFilter === "all" ||
-      (statusFilter === "vip" && customer.vip) ||
-      (statusFilter === "regular" && !customer.vip)
-
-    return matchesSearch && matchesStatus
-  })
-
-  // Sort customers based on selected sort field and order
-  const sortedCustomers = [...filteredCustomers].sort((a, b) => {
-    let valueA: any
-    let valueB: any
-
-    switch (sortBy) {
-      case "name":
-        valueA = a.full_name
-        valueB = b.full_name
-        break
-      case "lastVisit":
-        valueA = a.lastVisit
-        valueB = b.lastVisit
-        break
-    
-      default:
-        valueA = a.full_name
-        valueB = b.full_name
-    }
-
-    if (sortOrder === "asc") {
-      return valueA > valueB ? 1 : -1
-    } else {
-      return valueA < valueB ? 1 : -1
-    }
-  })
 
   return (
     <div className="flex flex-col gap-6">
@@ -166,43 +161,43 @@ export function CustomerManagement() {
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="customer-name">Full Name</Label>
-                  <Input id="customer-name" placeholder="John Smith" />
+                  <Label htmlFor="customer-full_name">Full Name</Label>
+                  <Input id="customer-full_name" placeholder="John Smith" value={formData.full_name} onChange={handleChange} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="customer-email">Email</Label>
-                  <Input id="customer-email" type="email" placeholder="john.smith@example.com" />
+                  <Input id="customer-email" type="email" placeholder="john.smith@example.com" value={formData.email} onChange={handleChange} />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="customer-phone">Phone</Label>
-                  <Input id="customer-phone" placeholder="(123) 456-7890" />
+                  <Input id="customer-phone" placeholder="(123) 456-7890" value={formData.phone} onChange={handleChange} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="customer-status">Status</Label>
+                  <Label htmlFor="customer-vip">Status</Label>
                   <div className="flex items-center space-x-2">
-                    <Switch id="customer-vip" />
+                    <Switch id="customer-vip" checked={formData.isVip} onCheckedChange={handleVipToggle} />
                     <Label htmlFor="customer-vip">VIP Customer</Label>
                   </div>
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="customer-address">Address</Label>
-                <Input id="customer-address" placeholder="123 Main St" />
+                <Input id="customer-address" placeholder="123 Main St" value={formData.address} onChange={handleChange} />
               </div>
               <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="customer-city">City</Label>
-                  <Input id="customer-city" placeholder="New York" />
+                  <Input id="customer-city" placeholder="New York" value={formData.city} onChange={handleChange} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="customer-country">Country</Label>
-                  <Input id="customer-country" placeholder="USA" />
+                  <Input id="customer-country" placeholder="USA" value={formData.country} onChange={handleChange} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="customer-postal">Postal Code</Label>
-                  <Input id="customer-postal" placeholder="10001" />
+                  <Label htmlFor="customer-postalCode">Postal Code</Label>
+                  <Input id="customer-postalCode" placeholder="10001" value={formData.postalCode} onChange={handleChange} />
                 </div>
               </div>
               <div className="space-y-2">
@@ -211,11 +206,13 @@ export function CustomerManagement() {
                   id="customer-notes"
                   placeholder="Any special preferences or information about this customer"
                   rows={3}
+                  value={formData.notes}
+                  onChange={handleChange}
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit">Save Customer</Button>
+              <Button onClick={handleSubmit}>Save Customer</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
@@ -228,9 +225,7 @@ export function CustomerManagement() {
               <TabsTrigger value="customers" onClick={() => setViewMode("active")}>
                 Customers
               </TabsTrigger>
-              <TabsTrigger value="recycle-bin" onClick={() => setViewMode("deleted")}>
-                Recycle Bin
-              </TabsTrigger>
+
             </TabsList>
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative flex-1 md:flex-none">
@@ -244,63 +239,10 @@ export function CustomerManagement() {
                 />
               </div>
 
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-[150px]">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Customers</SelectItem>
-                  <SelectItem value="vip">VIP</SelectItem>
-                  <SelectItem value="regular">Regular</SelectItem>
-                </SelectContent>
-              </Select>
 
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="icon">
-                    <SlidersHorizontal className="h-4 w-4" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-[200px]">
-                  <DropdownMenuLabel>Sort Options</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <div className="p-2">
-                    <Label htmlFor="sort-by" className="text-xs">
-                      Sort By
-                    </Label>
-                    <Select value={sortBy} onValueChange={setSortBy}>
-                      <SelectTrigger id="sort-by">
-                        <SelectValue placeholder="Sort by" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="name">Name</SelectItem>
-                        <SelectItem value="lastVisit">Last Visit</SelectItem>
-                        <SelectItem value="totalStays">Total Stays</SelectItem>
-                        <SelectItem value="totalSpent">Total Spent</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="p-2">
-                    <Label htmlFor="sort-order" className="text-xs">
-                      Order
-                    </Label>
-                    <Select value={sortOrder} onValueChange={(value) => setSortOrder(value as "asc" | "desc")}>
-                      <SelectTrigger id="sort-order">
-                        <SelectValue placeholder="Sort order" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="asc">Ascending</SelectItem>
-                        <SelectItem value="desc">Descending</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </DropdownMenuContent>
-              </DropdownMenu>
 
-              <Button variant="outline">
-                <Download className="mr-2 h-4 w-4" />
-                Export
-              </Button>
+
+
             </div>
           </div>
 
@@ -308,9 +250,6 @@ export function CustomerManagement() {
             <Card>
               <CardHeader className="p-4">
                 <CardTitle>All Customers</CardTitle>
-                <CardDescription>
-                  Showing {filteredCustomers.length} of {customers.filter((c) => c.deletedAt === null).length} customers
-                </CardDescription>
               </CardHeader>
               <CardContent className="p-0">
                 <Table>
@@ -319,8 +258,8 @@ export function CustomerManagement() {
                       <TableHead>Customer</TableHead>
                       <TableHead>Contact</TableHead>
                       <TableHead className="hidden md:table-cell">Location</TableHead>
-                     
-                   
+
+
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -353,9 +292,6 @@ export function CustomerManagement() {
                         <TableCell className="hidden md:table-cell">
                           {customer.city}, {customer.country}
                         </TableCell>
-                       
-                      
-                       
                         <TableCell className="text-right">
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -366,10 +302,17 @@ export function CustomerManagement() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuLabel>Actions</DropdownMenuLabel>
                               <DropdownMenuSeparator />
-                              <DropdownMenuItem>View Details</DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleViewDetails(customer.id)}>
+                                View Details
+                              </DropdownMenuItem>
+                              <CustomerDetailsDialog
+                                open={dialogOpen}
+                                onOpenChange={setDialogOpen}
+                                customerId={selectedCustomerId}
+                              />
                               <DropdownMenuItem>Edit Customer</DropdownMenuItem>
                               <DropdownMenuItem>Make Reservation</DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => softDeleteCustomer(customer.id)}>
+                              <DropdownMenuItem onClick={() => handleDelete(customer.id)}>
                                 <Trash className="mr-2 h-4 w-4" />
                                 <span>Delete Customer</span>
                               </DropdownMenuItem>
@@ -384,84 +327,6 @@ export function CustomerManagement() {
             </Card>
           </TabsContent>
 
-          <TabsContent value="recycle-bin" className="mt-4">
-            <Card>
-              <CardHeader className="p-4">
-                <CardTitle>Recycle Bin</CardTitle>
-                <CardDescription>Deleted customers are automatically removed after 30 days</CardDescription>
-              </CardHeader>
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Customer</TableHead>
-                      <TableHead>Contact</TableHead>
-                      <TableHead className="hidden md:table-cell">Deleted</TableHead>
-                      <TableHead className="hidden md:table-cell">Auto Delete</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {sortedCustomers.length > 0 ? (
-                      sortedCustomers.map((customer) => (
-                        <TableRow key={customer.id}>
-                          <TableCell>
-                            <div className="flex items-center gap-3">
-                              <Avatar>
-                                <AvatarImage src={`/placeholder.svg?height=40&width=40`} alt={customer.full_name} />
-                                <AvatarFallback>
-                                  {customer.full_name
-                                    .split(" ")
-                                    .map((n) => n[0])
-                                    .join("")}
-                                </AvatarFallback>
-                              </Avatar>
-                              <div>
-                                <p className="font-medium">{customer.full_name}</p>
-                                <p className="text-xs text-muted-foreground">{customer.email}</p>
-                              </div>
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-col text-sm">
-                              <span>{customer.email}</span>
-                              <span className="text-muted-foreground">{customer.phone}</span>
-                            </div>
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">
-                            {customer.deletedAt &&
-                              formatDistanceToNow(new Date(customer.deletedAt), { addSuffix: true })}
-                          </TableCell>
-                          <TableCell className="hidden md:table-cell">
-                            {customer.deletedAt && (
-                              <div className="flex items-center gap-2">
-                                <Clock className="h-4 w-4 text-muted-foreground" />
-                                <span>{format(addMonths(new Date(customer.deletedAt), 1), "MMM d, yyyy")}</span>
-                              </div>
-                            )}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button variant="outline" size="sm" onClick={() => restoreCustomer(customer.id)}>
-                                <Undo className="mr-2 h-4 w-4" />
-                                Restore
-                              </Button>
-                            </div>
-                          </TableCell>
-                        </TableRow>
-                      ))
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={5} className="text-center py-8">
-                          <p className="text-muted-foreground">No deleted customers found</p>
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
-          </TabsContent>
         </Tabs>
       </div>
     </div>

@@ -20,44 +20,35 @@ import type { Customer } from "@/types"
 interface CustomerDetailsDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  customerId: string | null
+  customerId: number | null
 }
+
+
 
 export function CustomerDetailsDialog({ open, onOpenChange, customerId }: CustomerDetailsDialogProps) {
   const [customer, setCustomer] = useState<Customer | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
+
+
   useEffect(() => {
-    if (open && customerId) {
-      setIsLoading(true)
-      // This would be an API call in a real application
-      setTimeout(() => {
-        // Mock customer data - would be fetched from API
-        const mockCustomer: Customer = {
-          id: "c001",
-          name: "John Smith",
-          email: "john.smith@example.com",
-          phone: "(123) 456-7890",
-          address: "123 Main St",
-          city: "New York",
-          country: "USA",
-          postalCode: "10001",
-          vip: true,
-          totalStays: 15,
-          totalSpent: 8500,
-          lastVisit: "2023-04-15",
-          notes: "Prefers rooms with city view. Allergic to feather pillows. Requests extra towels.",
-          createdAt: "2020-03-15",
-          updatedAt: "2023-04-15",
-          deletedAt: null,
-        }
-        setCustomer(mockCustomer)
-        setIsLoading(false)
-      }, 500)
-    } else {
-      setCustomer(null)
-    }
-  }, [open, customerId])
+  if (open && customerId !== null) {
+    setIsLoading(true);
+    fetch(`http://127.0.0.1:8000/api/customers/${customerId}`)
+      .then((res) => res.json())
+      .then((data) => {
+        setCustomer(data);
+        setIsLoading(false);
+      })
+      .catch((error) => {
+        console.error("Error fetching customer:", error);
+        setIsLoading(false);
+      });
+  } else {
+    setCustomer(null);
+  }
+}, [open, customerId]);
+
 
   // Mock booking history data
   const bookings = [
@@ -93,25 +84,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
     },
   ]
 
-  // Mock payment methods
-  const paymentMethods = [
-    {
-      id: "pm001",
-      type: "Credit Card",
-      last4: "4242",
-      expiry: "05/25",
-      name: "John Smith",
-      isDefault: true,
-    },
-    {
-      id: "pm002",
-      type: "Credit Card",
-      last4: "1234",
-      expiry: "11/24",
-      name: "John Smith",
-      isDefault: false,
-    },
-  ]
+
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -139,7 +112,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
               </Avatar>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <h3 className="text-xl font-bold">{customer.name}</h3>
+                  <h3 className="text-xl font-bold">{customer.full_name}</h3>
                   {customer.vip && <Badge className="bg-amber-500">VIP</Badge>} 
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
@@ -155,13 +128,13 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
                 <div className="flex items-center gap-2 mt-1">
                   <MapPin className="h-4 w-4 text-muted-foreground" />
                   <span className="text-sm">
-                    {customer.address}, {customer.city}, {customer.country} {customer.postalCode}
+                    {customer.address}, {customer.city}, {customer.country} {customer.postal_code}
                   </span>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-4 mb-6">
+            {/* <div className="grid grid-cols-3 gap-4 mb-6">
               <div className="bg-card p-4 rounded-lg border">
                 <div className="text-sm text-muted-foreground">Total Stays</div>
                 <div className="text-2xl font-bold">{customer.totalStays}</div>
@@ -174,7 +147,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
                 <div className="text-sm text-muted-foreground">Last Visit</div>
                 <div className="text-xl font-bold">{new Date(customer.lastVisit).toLocaleDateString()}</div>
               </div>
-            </div>
+            </div> */}
 
             <Tabs defaultValue="bookings">
               <TabsList className="mb-4">
@@ -182,10 +155,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
                   <BookOpen className="mr-2 h-4 w-4" />
                   Bookings
                 </TabsTrigger>
-                <TabsTrigger value="payments">
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  Payment Methods
-                </TabsTrigger>
+               
                 <TabsTrigger value="preferences">
                   <ThumbsUp className="mr-2 h-4 w-4" />
                   Preferences
@@ -229,36 +199,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
                 </div>
               </TabsContent>
 
-              <TabsContent value="payments">
-                <div className="space-y-4">
-                  {paymentMethods.map((method) => (
-                    <div key={method.id} className="border rounded-md p-4 flex justify-between items-center">
-                      <div>
-                        <div className="flex items-center">
-                          <CreditCard className="h-5 w-5 mr-2" />
-                          <span className="font-medium">
-                            {method.type} ending in {method.last4}
-                          </span>
-                          {method.isDefault && (
-                            <Badge variant="outline" className="ml-2">
-                              Default
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="text-sm text-muted-foreground mt-1">
-                          Expires {method.expiry} • {method.name}
-                        </div>
-                      </div>
-                      <Button variant="ghost" size="icon">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  ))}
-                  <Button variant="outline" className="w-full">
-                    Add Payment Method
-                  </Button>
-                </div>
-              </TabsContent>
+           
 
               <TabsContent value="preferences">
                 <div className="space-y-4">
