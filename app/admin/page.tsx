@@ -1,5 +1,5 @@
-import { DashboardLayout } from "@/components/admin/dashboard-layout"
-import { DashboardOverview } from "@/components/admin/dashboard-overview"
+import { DashboardLayout } from "@/components/admin/layout/dashboard-layout"
+import { DashboardOverview } from "@/components/admin/layout/dashboard-overview"
 
 export default function Home() {
   return (

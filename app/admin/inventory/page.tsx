@@ -1,6 +1,6 @@
 
-import { DashboardLayout } from '@/components/admin/dashboard-layout'
-import { InventoryManagementPage }   from '@/components/admin/inventory'
+import { DashboardLayout } from '@/components/admin/layout/dashboard-layout'
+import { InventoryManagementPage }   from '@/components/admin/inventory/inventory'
 
 export default function PaymentsPage() {
   return (

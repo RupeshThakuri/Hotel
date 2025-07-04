@@ -42,20 +42,6 @@ export interface Room {
   bed_type: string;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export type RoomType = "Standard" | "Deluxe" | "Suite" | "Presidential" | "Penthouse"
 
 export type RoomStatus = "available" | "occupied" | "reserved" | "maintenance"
@@ -137,4 +123,27 @@ export type Employee = {
   status: "active" | "inactive" | "terminated" // You can expand this based on possible values
   hireDate: string // ISO date format; consider using `Date` if parsed
   schedule: string
+}
+
+
+export type Item = {
+  id: number
+  item_name: string
+  inventory_id: number
+  price: number
+  quantity: number
+  total_amount: number
+  room_id: number
+}
+
+export type Inventory ={
+  id: number
+  inventory_code : string
+  name: string
+  category_id: number
+  quantity: number
+  unit: string
+  min_stock: number
+  supplier: string
+  location: string
 }

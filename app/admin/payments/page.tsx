@@ -1,5 +1,5 @@
-import { DashboardLayout } from '@/components/admin/dashboard-layout'
-import { PaymentProcessing } from '@/components/admin/payment-processing'
+import { DashboardLayout } from '@/components/admin/layout/dashboard-layout'
+import { PaymentProcessing } from '@/components/admin/room/payment-processing'
 
 export default function PaymentsPage() {
   return (

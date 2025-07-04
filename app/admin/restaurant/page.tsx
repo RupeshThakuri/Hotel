@@ -1,5 +1,5 @@
-import { DashboardLayout } from "@/components/admin/dashboard-layout"
-import { RestaurantManagement } from "@/components/admin/restaurant-management"
+import { DashboardLayout } from "@/components/admin/layout/dashboard-layout"
+import { RestaurantManagement } from "@/components/admin/resturant/restaurant-management"
 
 
 export default function RestaurantPage() {
