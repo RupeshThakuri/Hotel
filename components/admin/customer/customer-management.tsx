@@ -34,7 +34,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import type { Customer } from "@/types"
 import { useRouter } from "next/navigation"
-import { CustomerDetailsDialog } from "@/components/admin/customer-details-dialog"; // adjust path if needed
+import { CustomerDetailsDialog } from "@/components/admin/customer/customer-details-dialog"; // adjust path if needed
 
 
 
@@ -134,7 +134,16 @@ export function CustomerManagement({ customerId }: { customerId: number }) {
       }); 
   }, []);
 
-
+  const handleDelete = async (customerId: number) => {
+    try {
+      await fetch(`http://localhost:8000/api/customers/${customerId}`, {
+        method: "DELETE",
+      });
+      setCustomers(customers.filter((customer) => customer.id !== customerId));
+    } catch (err) {
+      console.error("Error deleting customer:", err);
+    }
+  };
 
 
   return (

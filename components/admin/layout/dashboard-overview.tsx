@@ -3,9 +3,9 @@
 import { BedDouble, CreditCard, DollarSign, ShoppingCart, TrendingDown, TrendingUp, Utensils } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { RecentTransactions } from "@/components/admin/recent-transactions"
-import { RoomOccupancyChart } from "@/components/admin/room-occupancy-chart"
-import { RevenueChart } from "@/components/admin/revenue-chart"
+import { RecentTransactions } from "@/components/admin/transaction/recent-transactions"
+import { RoomOccupancyChart } from "@/components/admin/layout/room-occupancy-chart"
+import { RevenueChart } from "@/components/admin/layout/revenue-chart"
 
 export function DashboardOverview() {
   return (

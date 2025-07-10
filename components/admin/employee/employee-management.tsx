@@ -33,7 +33,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar as CalendarComponent } from "@/components/ui/calendar"
 import { Employee } from "@/types"
-import { EmployeeDetailsDialog } from "./employee-details-dialog"
+import { EmployeeDetailsDialog } from "@/components/admin/employee/employee-details-dialog"
 
 export function EmployeeManagement({ employeeId }: { employeeId: number }) {
 
@@ -729,6 +729,7 @@ export function EmployeeManagement({ employeeId }: { employeeId: number }) {
                         </DropdownMenu>
                          <EmployeeDetailsDialog
                               open={dialogOpen}
+                              employeeData = {employee}
                               onOpenChange={setDialogOpen}
                               employeeId={selectedEmployeeId}
                             />
