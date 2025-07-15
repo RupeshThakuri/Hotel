@@ -87,6 +87,10 @@ export function PaymentProcessing({ roomNumber = "101" }: PaymentProcessingProps
   const tax = subtotal * taxRate
   const total = subtotal + tax
 
+
+  //for payments
+  const [payment, setPayment] = useState()
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">

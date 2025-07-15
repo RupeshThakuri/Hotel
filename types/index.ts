@@ -51,31 +51,14 @@ export interface Customer {
   full_name: string
   email: string
   phone: string
+  status: string
   address: string
   city: string
   country: string
   postal_code: string
-  vip: boolean
- 
-  lastVisit: string
   notes: string
-  createdAt: string
-  updatedAt: string
-  deletedAt: string | null 
-
-
-
-
-  
-   
- 
-   
+  document: File
 }
-
-
-
- 
-     
 
 export interface Transaction {
   id: string
@@ -146,4 +129,15 @@ export type Inventory ={
   min_stock: number
   supplier: string
   location: string
+}
+
+export type Payment ={
+  room_id: number
+  booking_id: number
+  customer_id: number
+  item_id: number
+  tax: number
+  total_price: number
+  payment_method: string
+  notes: string
 }

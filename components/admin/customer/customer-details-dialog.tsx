@@ -32,22 +32,22 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
 
 
   useEffect(() => {
-  if (open && customerId !== null) {
-    setIsLoading(true);
-    fetch(`http://127.0.0.1:8000/api/customers/${customerId}`)
-      .then((res) => res.json())
-      .then((data) => {
-        setCustomer(data);
-        setIsLoading(false);
-      })
-      .catch((error) => {
-        console.error("Error fetching customer:", error);
-        setIsLoading(false);
-      });
-  } else {
-    setCustomer(null);
-  }
-}, [open, customerId]);
+    if (open && customerId !== null) {
+      setIsLoading(true);
+      fetch(`http://127.0.0.1:8000/api/customers/${customerId}`)
+        .then((res) => res.json())
+        .then((data) => {
+          setCustomer(data);
+          setIsLoading(false);
+        })
+        .catch((error) => {
+          console.error("Error fetching customer:", error);
+          setIsLoading(false);
+        });
+    } else {
+      setCustomer(null);
+    }
+  }, [open, customerId]);
 
 
   // Mock booking history data
@@ -104,16 +104,16 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
               <Avatar className="h-16 w-16">
                 <AvatarImage src={`/placeholder.svg?height=80&width=80`} alt={customer.full_name} />
                 <AvatarFallback>
-                  {customer.full_name
-                    .split(" ")
+                  {customer.full_name?.split(" ")
+                    .filter(Boolean)
                     .map((n) => n[0])
-                    .join("")}
+                    .join("") || "?"}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
                   <h3 className="text-xl font-bold">{customer.full_name}</h3>
-                  {customer.vip && <Badge className="bg-amber-500">VIP</Badge>} 
+                  {customer.vip && <Badge className="bg-amber-500">VIP</Badge>}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
                   <div className="flex items-center gap-2">
@@ -155,7 +155,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
                   <BookOpen className="mr-2 h-4 w-4" />
                   Bookings
                 </TabsTrigger>
-               
+
                 <TabsTrigger value="preferences">
                   <ThumbsUp className="mr-2 h-4 w-4" />
                   Preferences
@@ -199,7 +199,7 @@ export function CustomerDetailsDialog({ open, onOpenChange, customerId }: Custom
                 </div>
               </TabsContent>
 
-           
+
 
               <TabsContent value="preferences">
                 <div className="space-y-4">

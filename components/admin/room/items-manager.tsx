@@ -15,10 +15,11 @@ import { ApiService } from "@/components/api/apiService"
 interface ItemsManagerProps {
   roomID?: number | null
   menuItems?: Inventory[]
+  setTotalPrice?: React.Dispatch<React.SetStateAction<number>>
   onItemsChange?: (items: Item[], totals: { totalItems: number; totalPrice: number }) => void
 }
 
-const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onItemsChange }) => {
+const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onItemsChange, setTotalPrice }) => {
   const [items, setItems] = useState<Item[]>([])
   const [newItemCollection, setNewItemCollection] = useState<Item[]>([])
   const [newItem, setNewItem] = useState<{ item_name: string; price: string; quantity: string }>({
@@ -60,6 +61,11 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
   const totalPrice =
     items.reduce((sum, item) => sum + item.price * item.quantity, 0) +
     newItemCollection.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  useEffect(() => {
+    if (setTotalPrice) {
+      setTotalPrice(totalPrice);
+    }
+  }, [totalPrice, setTotalPrice]);
 
   // Notify parent component of changes
   useEffect(() => {
@@ -126,23 +132,14 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
       return
     }
 
-    const newId =
-      newItemCollection.length > 0
-        ? Math.max(...newItemCollection.map((item) => item.id)) + 1
-        : items.length > 0
-          ? Math.max(...items.map((item) => item.id)) + 1
-          : 1
-
     setNewItemCollection((prev) => [
       ...prev,
       {
-        id: newId,
         item_name: newItem.item_name.trim(),
         price: parsedPrice,
         quantity: parsedQty,
-        total_amount: parsedPrice * parsedQty,
         room_id: roomID,
-        inventory_id: 1,
+        inventory_id: menuItems.find((item) => item.name === newItem.item_name)?.id,
       },
     ])
 
@@ -163,12 +160,12 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
     const existingItem = items.find((item) => item.id === id)
     if (existingItem) {
       setItems((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, quantity, total_amount: item.price * quantity } : item)),
+        prev.map((item) => (item.id === id ? { ...item, quantity } : item)),
       )
     } else {
       // Check if item is in new collection
       setNewItemCollection((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, quantity, total_amount: item.price * quantity } : item)),
+        prev.map((item) => (item.id === id ? { ...item, quantity } : item)),
       )
     }
     setIsSaved(false)
@@ -181,7 +178,7 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
     }
 
     try {
-      const response = await ApiService.createData("items", newItemCollection)
+      const response = await ApiService.createData("items", JSON.stringify(newItemCollection))
       if (response) {
         // Refresh items from API
         if (roomID) {

@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useState, useEffect } from 'react'
+
 import {
   Dialog,
   DialogContent,
@@ -32,20 +33,23 @@ import {
   Calculator,
   CreditCard,
   Receipt,
-  Save
+  Save,
+  Plus
 } from "lucide-react"
-import { ApiService } from '@/components/api/apiService'
-import type { Room, Inventory } from "@/types"
+import type { Room } from "@/types"
 import ItemsManager from "./items-manager"
+import { Employee, Customer } from "@/types"
 
 interface RoomDetailsDialogProps {
+  customerDetail: Customer | undefined
   room: Room | null
   open: boolean
   onOpenChange: (open: boolean) => void
-  onCustomerDetailsClick?: (customerId: string) => void
+  onCustomerDetailsClick?: (customerId: number) => void
 }
 
 export function RoomDetailsDialog({
+  customerDetail,
   room,
   open,
   onOpenChange,
@@ -57,23 +61,45 @@ export function RoomDetailsDialog({
     { id: 1, name: "Room Service - Dinner", price: 85.0, quantity: 1 },
     { id: 2, name: "Premium Wi-Fi", price: 15.0, quantity: 1 },
   ])
+  const [showAddCustomer, setShowAddCustomer] = useState(false)
+  const [newCustomerName, setNewCustomerName] = useState("")
+  const [checkIn, setCheckIn] = useState("");
+  const [guests, setGuests] = useState("");
+  const [employee, setEmployee] = useState("");
+  const [customer, setCustomer] = useState("");
+  const [employeeList, setEmployeeList] = useState<Employee[]>([]);
+  const [customerList, setCustomerList] = useState<Customer[]>([]);
 
-  //get menu items for items manager
-  const [menuItems, setMenuItems] = useState<Inventory[]>([])
   useEffect(() => {
-    const fetchItems = async () => {
+    const fetchData = async () => {
       try {
-        const menuData = await ApiService.getData("inventory");
-        setMenuItems(menuData);
+        const [empRes, custRes] = await Promise.all([
+          fetch("http://127.0.0.1:8000/api/employees"),
+          fetch("http://127.0.0.1:8000/api/customers")
+        ]);
+
+        const employees = await empRes.json();
+        const customers = await custRes.json();
+
+        // ✅ Fix: use .data from the response
+        if (Array.isArray(employees.data)) {
+          setEmployeeList(employees.data);
+        } else {
+          console.error("Employees is not an array", employees);
+        }
+
+        if (Array.isArray(customers)) {
+          setCustomerList(customers);
+        } else {
+          console.error("Customers is not an array", customers);
+        }
       } catch (error) {
-        console.error("Error fetching items:", error);
+        console.error("Error fetching data", error);
       }
-    }
+    };
 
-    fetchItems();
-  }, [open])
-
-  if (!room) return null
+    fetchData();
+  }, []);
 
   const getStatusBadge = (status: string) => {
     switch (status) {
@@ -94,10 +120,61 @@ export function RoomDetailsDialog({
     }
   }
 
+
   const handleCheckout = () => {
     // Handle checkout logic here
     alert("Proceeding to checkout...")
   }
+  if (!room) {
+    return null
+  }
+
+  const handleBooking = async () => {
+    try {
+      const response = await fetch("http://127.0.0.1:8000/api/bookings", {
+        method: "POST",
+        headers: {
+          "Accept": "application/json",
+          "Content-Type": "application/json",
+        },
+
+        body: JSON.stringify({
+          room_id: room.id,
+          check_in: checkIn,
+          guests: guests,
+          employee_id: employee,
+          customer_id: customer,
+
+        }),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        alert("Booking successful!");
+      } else {
+        alert("Booking failed: " + data.message);
+      }
+    } catch (error) {
+      console.error("Error booking room:", error);
+      alert("Something went wrong!");
+    }
+  };
+
+  const handleAddCustomer = () => {
+    if (newCustomerName.trim()) {
+      // Here you would typically add the customer to your database
+      console.log("Adding new customer:", newCustomerName)
+      setNewCustomerName("")
+      setShowAddCustomer(false)
+    }
+  }
+
+  //payment
+  const itemsFormat = [
+    { id: 1, name: "Room Service - Dinner", price: 85.0, quantity: 1 },
+    { id: 2, name: "Premium Wi-Fi", price: 15.0, quantity: 1 },
+  ]
 
   if (!room) return null
 
@@ -106,7 +183,7 @@ export function RoomDetailsDialog({
   const total = subtotal + tax
 
 
-  return (    
+  return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-6xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -221,20 +298,21 @@ export function RoomDetailsDialog({
                 {room.status === "available" && (
                   <div className="space-y-4 border rounded-md p-4">
                     <h3 className="font-medium">Make a Booking</h3>
+
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="check-in">Check In</Label>
-                        <Input id="check-in" type="date" />
+                        <Input
+                          id="check-in"
+                          type="date"
+                          value={checkIn}
+                          onChange={(e) => setCheckIn(e.target.value)}
+                        />
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="check-out">Check Out</Label>
-                        <Input id="check-out" type="date" />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
+
                       <div className="space-y-2">
                         <Label htmlFor="guests">Guests</Label>
-                        <Select defaultValue="2">
+                        <Select value={guests} onValueChange={setGuests}>
                           <SelectTrigger id="guests">
                             <SelectValue placeholder="Select number of guests" />
                           </SelectTrigger>
@@ -246,26 +324,87 @@ export function RoomDetailsDialog({
                           </SelectContent>
                         </Select>
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <Label htmlFor="customer">Customer</Label>
-                        <Select>
-                          <SelectTrigger id="customer">
-                            <SelectValue placeholder="Select customer" />
+                        <Label htmlFor="employee">Employee</Label>
+                        <Select value={employee} onValueChange={setEmployee}>
+                          <SelectTrigger id="employee">
+                            <SelectValue placeholder="Select employee" />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="new">New Customer</SelectItem>
-                            <SelectItem value="c001">John Smith</SelectItem>
-                            <SelectItem value="c002">Sarah Johnson</SelectItem>
-                            <SelectItem value="c003">Michael Brown</SelectItem>
+                            {employeeList.map((employee) => (
+                              <SelectItem key={employee.id} value={employee.name}>
+                                {employee.name}
+                              </SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="customer">Customer</Label>
+                        <div className="flex gap-2">
+                          <Select value={customer} onValueChange={setCustomer}>
+                            <SelectTrigger id="customer" className="flex-1">
+                              <SelectValue placeholder="Select customer" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {customerList.map((customer) => (
+                                <SelectItem key={customer.id} value={customer.full_name}>
+                                  {customer.full_name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setShowAddCustomer(true)}
+                            className="bg-white text-gray-600 hover:bg-gray-50"
+                          >
+                            <Plus className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="notes">Special Requests</Label>
-                      <Textarea id="notes" placeholder="Any special requests or requirements" />
-                    </div>
-                    <Button className="w-full">Book Room</Button>
+
+                    {showAddCustomer && (
+                      <div className="space-y-2 p-3 border rounded-md bg-gray-50">
+                        <Label htmlFor="new-customer">Add New Customer</Label>
+                        <div className="flex gap-2">
+                          <Input
+                            id="new-customer"
+                            placeholder="Enter customer name"
+                            value={newCustomerName}
+                            onChange={(e) => setNewCustomerName(e.target.value)}
+                            className="flex-1"
+                          />
+                          <Button onClick={handleAddCustomer} size="sm">
+                            Add
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              setShowAddCustomer(false);
+                              setNewCustomerName("");
+                            }}
+                            className="bg-white text-gray-600"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+
+
+
+                    <Button className="w-full" onClick={handleBooking}>
+                      Book Room
+                    </Button>
                   </div>
                 )}
 
@@ -278,8 +417,8 @@ export function RoomDetailsDialog({
                         <AvatarFallback>JS</AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className="font-medium">John Smith</p>
-                        <p className="text-sm text-muted-foreground">john.smith@example.com</p>
+                        <p className="font-medium">{customerDetail?.full_name}</p>
+                        <p className="text-sm text-muted-foreground">{customerDetail?.email}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4 text-sm">
@@ -345,8 +484,8 @@ export function RoomDetailsDialog({
                         <AvatarFallback>SJ</AvatarFallback>
                       </Avatar>
                       <div>
-                        <p className="font-medium">Sarah Johnson</p>
-                        <p className="text-sm text-muted-foreground">sarah.johnson@example.com</p>
+                        <p className="font-medium">{customerDetail.full_name}</p>
+                        <p className="text-sm text-muted-foreground">{customerDetail.email}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4 text-sm">
@@ -354,14 +493,7 @@ export function RoomDetailsDialog({
                         <p className="font-medium">Check In</p>
                         <div className="flex items-center gap-2">
                           <Calendar className="h-4 w-4 text-muted-foreground" />
-                          <span>May 15, 2023</span>
-                        </div>
-                      </div>
-                      <div>
-                        <p className="font-medium">Check Out</p>
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-4 w-4 text-muted-foreground" />
-                          <span>May 20, 2023</span>
+                          <span>{customerDetail.check_in}</span>
                         </div>
                       </div>
                       <div>
@@ -409,7 +541,7 @@ export function RoomDetailsDialog({
               <Separator />
 
               <div className="bg-gray-50 rounded-lg p-6">
-                <ItemsManager roomID={room.id} menuItems={menuItems} />
+                <ItemsManager />
               </div>
             </div>
           </TabsContent>
