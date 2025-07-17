@@ -691,4 +691,6 @@ export function RoomCards() {
       />
     </div>
   )
+
 }
+
