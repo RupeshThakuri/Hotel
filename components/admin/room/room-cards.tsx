@@ -7,7 +7,6 @@ import {
   BedDouble,
   Clock,
   Maximize,
-  Plus,
   Search,
   User,
   Wifi,
@@ -44,7 +43,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Plus as PlusIcon, Upload } from "lucide-react"
 import { RoomDetailsDialog } from "./room-details-dialogue"
 import { CustomerDetailsDialog } from "@/components/admin/customer/customer-details-dialog"
-import type { Room, RoomStatus, RoomType } from "@/types"
+import { Customer, type Room, type RoomStatus, type RoomType } from "@/types"
+import { ApiService } from "@/components/api/apiService"
 
 export function RoomCards() {
   const [searchQuery, setSearchQuery] = useState("")
@@ -54,10 +54,11 @@ export function RoomCards() {
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
   const [showRoomDetails, setShowRoomDetails] = useState(false)
   const [showCustomerDetails, setShowCustomerDetails] = useState(false)
-  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null)
+  const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null)
   const [rooms, setRooms] = useState<Room[]>([])
   const [loading, setLoading] = useState(true)
   const [showAddRoomDialog, setShowAddRoomDialog] = useState(false)
+  const [customerDetail, setCustomerDetail] = useState<Customer>()
 
   useEffect(() => {
     fetch("http://localhost:8000/api/rooms")
@@ -231,6 +232,24 @@ export function RoomCards() {
     if (priceSort === null) setPriceSort("asc")
     else if (priceSort === "asc") setPriceSort("desc")
     else setPriceSort(null)
+  }
+
+  //customer details using api call
+  const handleBookingCustomerDetails = async (room: Room) => {
+    console.log("The room is booked with room id as: ", room.id);
+    try {
+      const response = await ApiService.showData("bookings", room.id)
+      setCustomerDetail(response[0].customer)
+      console.log(response[0].customer);
+    } catch (error) {
+      console.log(error)
+    }
+  }
+
+  const handleViewDetails = (room: Room) => {
+    setSelectedRoom(room)
+    room.status === "occupied" ? handleBookingCustomerDetails(room) : console.log("Room is not occupied");
+    setShowRoomDetails(true)
   }
 
   return (
@@ -548,8 +567,7 @@ export function RoomCards() {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      setSelectedRoom(room)
-                      setShowRoomDetails(true)
+                      handleViewDetails(room);
                     }}
                   >
                     View Details
@@ -559,7 +577,7 @@ export function RoomCards() {
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        setSelectedCustomerId("c001") // should come from real guest data
+                        setSelectedCustomerId(0);
                         setShowCustomerDetails(true)
                       }}
                     >
@@ -640,7 +658,7 @@ export function RoomCards() {
                           variant="outline"
                           size="sm"
                           onClick={() => {
-                            setSelectedCustomerId("c001") // should come from real guest data
+                            setSelectedCustomerId(0) // should come from real guest data
                             setShowCustomerDetails(true)
                           }}
                         >
@@ -656,10 +674,11 @@ export function RoomCards() {
       </Tabs>
 
       <RoomDetailsDialog
+        customerDetail = {customerDetail}
         room={selectedRoom}
         open={showRoomDetails}
         onOpenChange={setShowRoomDetails}
-        onCustomerDetailsClick={(customerId: string) => {
+        onCustomerDetailsClick={(customerId: number) => {
           setSelectedCustomerId(customerId)
           setShowCustomerDetails(true)
         }}
