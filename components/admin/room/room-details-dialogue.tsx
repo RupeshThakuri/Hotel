@@ -649,4 +649,6 @@ export function RoomDetailsDialog({
       </DialogContent>
     </Dialog>
   )
+
 }
+

@@ -42,20 +42,6 @@ export interface Room {
   bed_type: string;
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 export type RoomType = "Standard" | "Deluxe" | "Suite" | "Presidential" | "Penthouse"
 
 export type RoomStatus = "available" | "occupied" | "reserved" | "maintenance"
@@ -65,31 +51,14 @@ export interface Customer {
   full_name: string
   email: string
   phone: string
+  status: string
   address: string
   city: string
   country: string
   postal_code: string
-  vip: boolean
- 
-  lastVisit: string
   notes: string
-  createdAt: string
-  updatedAt: string
-  deletedAt: string | null 
-
-
-
-
-  
-   
- 
-   
+  document: File
 }
-
-
-
- 
-     
 
 export interface Transaction {
   id: string
@@ -137,4 +106,38 @@ export type Employee = {
   status: "active" | "inactive" | "terminated" // You can expand this based on possible values
   hireDate: string // ISO date format; consider using `Date` if parsed
   schedule: string
+}
+
+
+export type Item = {
+  id: number
+  item_name: string
+  inventory_id: number
+  price: number
+  quantity: number
+  total_amount: number
+  room_id: number
+}
+
+export type Inventory ={
+  id: number
+  inventory_code : string
+  name: string
+  category_id: number
+  quantity: number
+  unit: string
+  min_stock: number
+  supplier: string
+  location: string
+}
+
+export type Payment ={
+  room_id: number
+  booking_id: number
+  customer_id: number
+  item_id: number
+  tax: number
+  total_price: number
+  payment_method: string
+  notes: string
 }
