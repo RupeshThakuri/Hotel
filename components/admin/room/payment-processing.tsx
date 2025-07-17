@@ -1,330 +1,321 @@
 "use client"
 
-import { useState } from "react"
-import { Calculator, CreditCard, Minus, Plus, Printer, Receipt, Save, Search, Trash } from "lucide-react"
-
+import { useState, useEffect } from "react"
+import { Calculator, CreditCard, Receipt, ShoppingCart, CreditCardIcon as PaymentIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Separator } from "@/components/ui/separator"
+import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import ItemsManager from "./items-manager"
+import type { Item } from "@/types"
 
-export function PaymentProcessing() {
-  const [selectedRoom, setSelectedRoom] = useState("")
-  const [items, setItems] = useState([
-    { id: 1, name: "Room Service - Dinner", price: 85.0, quantity: 1 },
-    { id: 2, name: "Premium Wi-Fi", price: 15.0, quantity: 1 },
-  ])
-  const [newItem, setNewItem] = useState({ name: "", price: "", quantity: "1" })
-  const [showReceipt, setShowReceipt] = useState(false)
+interface PaymentProcessingProps {
+  roomNumber?: string
+}
 
-  const rooms = [
-    { id: "101", guest: "John Smith", checkIn: "2023-05-08", checkOut: "2023-05-12", type: "Standard" },
-    { id: "205", guest: "Sarah Johnson", checkIn: "2023-05-09", checkOut: "2023-05-14", type: "Deluxe" },
-    { id: "301", guest: "Michael Brown", checkIn: "2023-05-07", checkOut: "2023-05-15", type: "Suite" },
-    { id: "418", guest: "Emma Wilson", checkIn: "2023-05-10", checkOut: "2023-05-13", type: "Deluxe" },
-  ]
+export function PaymentProcessing({ roomNumber = "101" }: PaymentProcessingProps) {
+  const [savedItems, setSavedItems] = useState<Item[]>([])
+  const [savedTotals, setSavedTotals] = useState({ totalItems: 0, totalPrice: 0 })
+  const [selectedRoom, setSelectedRoom] = useState(roomNumber)
+  const [roomCharges] = useState(1200) // Example room charges
+  const [activeTab, setActiveTab] = useState("items")
+  const taxRate = 0.08
 
-  const menuItems = [
-    { id: "food-1", name: "Continental Breakfast", price: 25.0, category: "Food" },
-    { id: "food-2", name: "Lunch Special", price: 35.0, category: "Food" },
-    { id: "food-3", name: "Dinner - Chef's Special", price: 55.0, category: "Food" },
-    { id: "food-4", name: "Gourmet Dessert", price: 18.0, category: "Food" },
-    { id: "drink-1", name: "House Wine (Bottle)", price: 45.0, category: "Beverage" },
-    { id: "drink-2", name: "Premium Cocktail", price: 15.0, category: "Beverage" },
-    { id: "service-1", name: "Laundry Service", price: 30.0, category: "Service" },
-    { id: "service-2", name: "Premium Wi-Fi", price: 15.0, category: "Service" },
-    { id: "service-3", name: "Spa Treatment", price: 120.0, category: "Service" },
-  ]
+  // Available rooms for selection
+  const availableRooms = ["101", "102", "103", "201", "202", "203", "301", "302"]
 
-  const addItem = () => {
-    if (newItem.name && newItem.price && newItem.quantity) {
-      setItems([
-        ...items,
-        {
-          id: items.length + 1,
-          name: newItem.name,
-          price: Number.parseFloat(newItem.price),
-          quantity: Number.parseInt(newItem.quantity),
-        },
-      ])
-      setNewItem({ name: "", price: "", quantity: "1" })
+  // Generate room-specific localStorage keys
+  const getStorageKey = (room: string, suffix: string) => `hotelItems_room_${room}_${suffix}`
+
+  // Load saved items from localStorage for the selected room
+  const loadSavedData = (room: string) => {
+    try {
+      const items = localStorage.getItem(getStorageKey(room, "items"))
+      const totals = localStorage.getItem(getStorageKey(room, "totals"))
+
+      if (items) {
+        const parsedItems = JSON.parse(items)
+        setSavedItems(Array.isArray(parsedItems) ? parsedItems : [])
+      } else {
+        setSavedItems([])
+      }
+
+      if (totals) {
+        const parsedTotals = JSON.parse(totals)
+        setSavedTotals(parsedTotals || { totalItems: 0, totalPrice: 0 })
+      } else {
+        setSavedTotals({ totalItems: 0, totalPrice: 0 })
+      }
+    } catch (error) {
+      console.error("Error loading saved data:", error)
+      setSavedItems([])
+      setSavedTotals({ totalItems: 0, totalPrice: 0 })
     }
   }
 
-  const removeItem = (id) => {
-    setItems(items.filter((item) => item.id !== id))
-  }
+  // Load data when component mounts or room changes
+  useEffect(() => {
+    loadSavedData(selectedRoom)
+  }, [selectedRoom])
 
-  const updateQuantity = (id, newQuantity) => {
-    if (newQuantity < 1) return
-    setItems(items.map((item) => (item.id === id ? { ...item, quantity: newQuantity } : item)))
-  }
+  // Listen for custom events when items are updated
+  useEffect(() => {
+    const handleRoomItemsUpdate = (event: CustomEvent) => {
+      if (event.detail.roomNumber === selectedRoom) {
+        setSavedItems(Array.isArray(event.detail.items) ? event.detail.items : [])
+        setSavedTotals(event.detail.totals || { totalItems: 0, totalPrice: 0 })
+      }
+    }
 
-  const subtotal = items.reduce((sum, item) => sum + item.price * item.quantity, 0)
-  const tax = subtotal * 0.08 // 8% tax
+    window.addEventListener("roomItemsUpdated", handleRoomItemsUpdate as EventListener)
+
+    // Also check periodically for changes
+    const interval = setInterval(() => loadSavedData(selectedRoom), 1000)
+
+    return () => {
+      window.removeEventListener("roomItemsUpdated", handleRoomItemsUpdate as EventListener)
+      clearInterval(interval)
+    }
+  }, [selectedRoom])
+
+  const subtotal = roomCharges + savedTotals.totalPrice
+  const tax = subtotal * taxRate
   const total = subtotal + tax
 
-  const selectedRoomData = rooms.find((room) => room.id === selectedRoom)
+
+  //for payments
+  const [payment, setPayment] = useState()
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Payment Processing</h1>
-        <p className="text-muted-foreground">Process payments and generate receipts</p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">Payment Processing</h1>
+          <p className="text-muted-foreground">Manage services, items and process payments</p>
+        </div>
+
+        {/* Room Selection */}
+        <div className="flex items-center gap-2">
+          <Label htmlFor="room-select">Room:</Label>
+          <Select value={selectedRoom} onValueChange={setSelectedRoom}>
+            <SelectTrigger id="room-select" className="w-32">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {availableRooms.map((room) => (
+                <SelectItem key={room} value={room}>
+                  Room {room}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
       </div>
 
-      <Tabs defaultValue="new" className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="new">New Payment</TabsTrigger>
-          <TabsTrigger value="history">Payment History</TabsTrigger>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="items" className="flex items-center gap-2">
+            <ShoppingCart className="h-4 w-4" />
+            Items & Services
+            {savedTotals.totalItems > 0 && (
+              <Badge variant="secondary" className="ml-2 bg-blue-100 text-blue-800">
+                {savedTotals.totalItems}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="payment" className="flex items-center gap-2">
+            <PaymentIcon className="h-4 w-4" />
+            Payment Summary
+          </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="new" className="space-y-4">
-          <div className="grid gap-6 md:grid-cols-2">
-            <Card className="md:col-span-1">
+        <TabsContent value="items" className="space-y-6 mt-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <ShoppingCart className="h-5 w-5" />
+                Add Services & Items - Room {selectedRoom}
+              </CardTitle>
+              <CardDescription>Add additional services and items to the guest's bill</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ItemsManager roomID={Number.parseInt(selectedRoom)} />
+            </CardContent>
+          </Card>
+
+          {/* Quick Summary in Items Tab */}
+          {savedTotals.totalItems > 0 && (
+            <Card className="bg-gradient-to-r from-green-50 to-emerald-50 border-green-200">
+              <CardContent className="pt-6">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="p-2 bg-green-100 rounded-full">
+                      <ShoppingCart className="h-5 w-5 text-green-600" />
+                    </div>
+                    <div>
+                      <p className="font-semibold text-green-800">Items Added Successfully</p>
+                      <p className="text-sm text-green-600">
+                        {savedTotals.totalItems} items worth Rs.{savedTotals.totalPrice.toFixed(2)}
+                      </p>
+                    </div>
+                  </div>
+                  <Button onClick={() => setActiveTab("payment")} className="bg-green-600 hover:bg-green-700">
+                    Proceed to Payment
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
+
+        <TabsContent value="payment" className="space-y-6 mt-6">
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Payment Summary */}
+            <Card>
               <CardHeader>
-                <CardTitle>Room Information</CardTitle>
-                <CardDescription>Select a room to process payment</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <Receipt className="h-5 w-5" />
+                  Bill Summary - Room {selectedRoom}
+                </CardTitle>
+                <CardDescription>Review all charges before processing payment</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-center space-x-2">
-                    <div className="relative flex-1">
-                      <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                      <Input type="search" placeholder="Search rooms..." className="pl-8" />
-                    </div>
-                    <Select value={selectedRoom} onValueChange={setSelectedRoom}>
-                      <SelectTrigger className="w-[180px]">
-                        <SelectValue placeholder="Select room" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {rooms.map((room) => (
-                          <SelectItem key={room.id} value={room.id}>
-                            Room {room.id} - {room.guest}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                {/* Room Charges */}
+                <div className="p-4 bg-gray-50 rounded-lg">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-medium">Room Charges</span>
+                    <span className="font-semibold">Rs.{roomCharges.toFixed(2)}</span>
                   </div>
+                  <p className="text-sm text-muted-foreground">Base accommodation charges</p>
                 </div>
 
-                {selectedRoomData && (
-                  <div className="rounded-md border p-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <p className="text-sm font-medium">Guest</p>
-                        <p className="text-sm">{selectedRoomData.guest}</p>
+                {/* Saved Items Display */}
+                {savedTotals.totalItems > 0 && (
+                  <div className="p-4 bg-blue-50 rounded-lg border border-blue-200">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-2">
+                        <Badge className="bg-blue-100 text-blue-800">{savedTotals.totalItems}</Badge>
+                        <span className="font-medium text-blue-800">Additional Services</span>
                       </div>
-                      <div>
-                        <p className="text-sm font-medium">Room</p>
-                        <p className="text-sm">
-                          {selectedRoomData.id} ({selectedRoomData.type})
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">Check In</p>
-                        <p className="text-sm">{selectedRoomData.checkIn}</p>
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">Check Out</p>
-                        <p className="text-sm">{selectedRoomData.checkOut}</p>
-                      </div>
+                      <span className="font-semibold text-blue-900">Rs.{savedTotals.totalPrice.toFixed(2)}</span>
+                    </div>
+
+                    {/* Show individual items */}
+                    <div className="space-y-2">
+                      {savedItems.map((item: Item) => (
+                        <div
+                          key={item.id}
+                          className="flex justify-between text-sm text-blue-700 bg-white/50 px-3 py-2 rounded"
+                        >
+                          <span>
+                            {item.item_name} × {item.quantity}
+                          </span>
+                          <span className="font-medium">Rs.{(item.price * item.quantity).toFixed(2)}</span>
+                        </div>
+                      ))}
                     </div>
                   </div>
                 )}
 
-                <div className="space-y-2">
-                  <Label>Add Items</Label>
-                  <div className="flex items-center space-x-2">
-                    <Select
-                      onValueChange={(value) => {
-                        const selectedMenuItem = menuItems.find((item) => item.id === value)
-                        if (selectedMenuItem) {
-                          setNewItem({
-                            ...newItem,
-                            name: selectedMenuItem.name,
-                            price: selectedMenuItem.price.toString(),
-                          })
-                        }
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select menu item" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="custom">Custom Item</SelectItem>
-                        {menuItems.map((item) => (
-                          <SelectItem key={item.id} value={item.id}>
-                            {item.name} - {item.price.toFixed(2)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                <Separator />
+
+                {/* Payment Calculation */}
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Subtotal</span>
+                    <span>Rs.{subtotal.toFixed(2)}</span>
                   </div>
 
-                  <div className="grid grid-cols-12 gap-2">
-                    <div className="col-span-6">
-                      <Label htmlFor="item-name" className="sr-only">
-                        Item Name
-                      </Label>
-                      <Input
-                        id="item-name"
-                        placeholder="Item name"
-                        value={newItem.name}
-                        onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-                      />
-                    </div>
-                    <div className="col-span-3">
-                      <Label htmlFor="item-price" className="sr-only">
-                        Price
-                      </Label>
-                      <Input
-                        id="item-price"
-                        placeholder="Price"
-                        value={newItem.price}
-                        onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <Label htmlFor="item-quantity" className="sr-only">
-                        Qty
-                      </Label>
-                      <Input
-                        id="item-quantity"
-                        placeholder="Qty"
-                        value={newItem.quantity}
-                        onChange={(e) => setNewItem({ ...newItem, quantity: e.target.value })}
-                      />
-                    </div>
-                    <div className="col-span-1">
-                      <Button onClick={addItem} size="icon" className="w-full">
-                        <Plus className="h-4 w-4" />
-                      </Button>
-                    </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm">Tax ({(taxRate * 100).toFixed(0)}%)</span>
+                    <span>Rs.{tax.toFixed(2)}</span>
                   </div>
-                </div>
 
-                <div>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Item</TableHead>
-                        <TableHead className="text-right">Price</TableHead>
-                        <TableHead className="text-center">Qty</TableHead>
-                        <TableHead className="text-right">Total</TableHead>
-                        <TableHead></TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {items.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell>{item.name}</TableCell>
-                          <TableCell className="text-right">{item.price.toFixed(2)}</TableCell>
-                          <TableCell>
-                            <div className="flex items-center justify-center">
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                className="h-6 w-6"
-                                onClick={() => updateQuantity(item.id, item.quantity - 1)}
-                              >
-                                <Minus className="h-3 w-3" />
-                              </Button>
-                              <span className="w-8 text-center">{item.quantity}</span>
-                              <Button
-                                variant="outline"
-                                size="icon"
-                                className="h-6 w-6"
-                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                              >
-                                <Plus className="h-3 w-3" />
-                              </Button>
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right">${(item.price * item.quantity).toFixed(2)}</TableCell>
-                          <TableCell>
-                            <Button variant="ghost" size="icon" onClick={() => removeItem(item.id)}>
-                              <Trash className="h-4 w-4" />
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                  <Separator />
+
+                  <div className="flex items-center justify-between font-bold text-lg">
+                    <span>Total Amount</span>
+                    <span className="text-green-600">Rs.{total.toFixed(2)}</span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="md:col-span-1">
+            {/* Payment Method */}
+            <Card>
               <CardHeader>
-                <CardTitle>Payment Summary</CardTitle>
-                <CardDescription>Review and process payment</CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <CreditCard className="h-5 w-5" />
+                  Payment Method
+                </CardTitle>
+                <CardDescription>Select payment method and add notes</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Subtotal</span>
-                    <span>Rs{subtotal.toFixed(2)}</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm">Tax (8%)</span>
-                    <span>Rs{tax.toFixed(2)}</span>
-                  </div>
-                  <Separator />
-                  <div className="flex items-center justify-between font-medium">
-                    <span>Total</span>
-                    <span>Rs{total.toFixed(2)}</span>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <Label>Payment Method</Label>
-                  <RadioGroup defaultValue="card">
-                    <div className="flex items-center space-x-2">
+                  <RadioGroup defaultValue="card" className="space-y-3">
+                    <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
                       <RadioGroupItem value="card" id="card" />
-                      <Label htmlFor="card" className="flex items-center">
-                        <CreditCard className="mr-2 h-4 w-4" />
-                        Credit Card
+                      <Label htmlFor="card" className="flex items-center cursor-pointer flex-1">
+                        <CreditCard className="mr-3 h-5 w-5 text-blue-600" />
+                        <div>
+                          <div className="font-medium">Credit/Debit Card</div>
+                          <div className="text-sm text-muted-foreground">Visa, Mastercard, etc.</div>
+                        </div>
                       </Label>
                     </div>
-                    <div className="flex items-center space-x-2">
+
+                    <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
                       <RadioGroupItem value="cash" id="cash" />
-                      <Label htmlFor="cash">Cash</Label>
+                      <Label htmlFor="cash" className="flex items-center cursor-pointer flex-1">
+                        <div className="mr-3 h-5 w-5 bg-green-100 rounded-full flex items-center justify-center">
+                          <span className="text-green-600 text-xs font-bold">₹</span>
+                        </div>
+                        <div>
+                          <div className="font-medium">Cash Payment</div>
+                          <div className="text-sm text-muted-foreground">Pay with cash</div>
+                        </div>
+                      </Label>
                     </div>
-                    <div className="flex items-center space-x-2">
+
+                    <div className="flex items-center space-x-3 p-3 border rounded-lg hover:bg-gray-50">
                       <RadioGroupItem value="room" id="room" />
-                      <Label htmlFor="room">Charge to Room</Label>
+                      <Label htmlFor="room" className="flex items-center cursor-pointer flex-1">
+                        <div className="mr-3 h-5 w-5 bg-purple-100 rounded-full flex items-center justify-center">
+                          <span className="text-purple-600 text-xs font-bold">R</span>
+                        </div>
+                        <div>
+                          <div className="font-medium">Charge to Room</div>
+                          <div className="text-sm text-muted-foreground">Add to room bill</div>
+                        </div>
+                      </Label>
                     </div>
                   </RadioGroup>
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="notes">Notes</Label>
-                  <Textarea id="notes" placeholder="Add any special instructions or notes" />
+                  <Label htmlFor="payment-notes">Payment Notes</Label>
+                  <Textarea
+                    id="payment-notes"
+                    placeholder="Add any special instructions or notes for this payment..."
+                    rows={3}
+                  />
                 </div>
               </CardContent>
-              <CardFooter className="flex flex-col space-y-2">
-                <div className="grid grid-cols-2 gap-2 w-full">
-                  <Button variant="outline" onClick={() => setShowReceipt(true)}>
+
+              <CardFooter className="flex flex-col space-y-3">
+                <div className="grid grid-cols-2 gap-3 w-full">
+                  <Button variant="outline">
                     <Receipt className="mr-2 h-4 w-4" />
                     Preview Receipt
                   </Button>
-                  <Button>
-                    <Save className="mr-2 h-4 w-4" />
+                  <Button className="bg-green-600 hover:bg-green-700">
+                    <CreditCard className="mr-2 h-4 w-4" />
                     Process Payment
                   </Button>
                 </div>
@@ -335,121 +326,28 @@ export function PaymentProcessing() {
               </CardFooter>
             </Card>
           </div>
-        </TabsContent>
 
-        <TabsContent value="history">
-          <Card>
-            <CardHeader>
-              <CardTitle>Payment History</CardTitle>
-              <CardDescription>View recent payments and receipts</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-center text-muted-foreground py-8">Payment history will be displayed here</p>
-            </CardContent>
-          </Card>
+          {/* Back to Items Button */}
+          {savedTotals.totalItems === 0 && (
+            <Card className="bg-amber-50 border-amber-200">
+              <CardContent className="pt-6">
+                <div className="text-center">
+                  <p className="text-amber-800 font-medium mb-2">No additional items added for Room {selectedRoom}</p>
+                  <p className="text-amber-600 text-sm mb-4">Add services and items to enhance the guest experience</p>
+                  <Button
+                    variant="outline"
+                    onClick={() => setActiveTab("items")}
+                    className="border-amber-300 text-amber-700 hover:bg-amber-100"
+                  >
+                    <ShoppingCart className="mr-2 h-4 w-4" />
+                    Add Items & Services
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </TabsContent>
       </Tabs>
-
-      <Dialog open={showReceipt} onOpenChange={setShowReceipt}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Receipt Preview</DialogTitle>
-            <DialogDescription>Review the receipt before printing</DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-4 mt-2">
-            <div className="text-center">
-              <h3 className="text-lg font-bold">Global Hotel</h3>
-              <p className="text-sm text-muted-foreground">123 Luxury Avenue, City</p>
-              <p className="text-sm text-muted-foreground">Tel: (123) 456-7890</p>
-            </div>
-
-            <Separator />
-
-            {selectedRoomData && (
-              <div className="space-y-1">
-                <div className="flex justify-between text-sm">
-                  <span>Guest:</span>
-                  <span>{selectedRoomData.guest}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span>Room:</span>
-                  <span>{selectedRoomData.id}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span>Date:</span>
-                  <span>{new Date().toLocaleDateString()}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span>Receipt #:</span>
-                  <span>
-                    RCP-
-                    {Math.floor(Math.random() * 10000)
-                      .toString()
-                      .padStart(4, "0")}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <Separator />
-
-            <div>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Item</TableHead>
-                    <TableHead className="text-right">Price</TableHead>
-                    <TableHead className="text-center">Qty</TableHead>
-                    <TableHead className="text-right">Total</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell className="text-sm">{item.name}</TableCell>
-                      <TableCell className="text-right text-sm">Rs.{item.price.toFixed(2)}</TableCell>
-                      <TableCell className="text-center text-sm">{item.quantity}</TableCell>
-                      <TableCell className="text-right text-sm">Rs.{(item.price * item.quantity).toFixed(2)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex justify-between text-sm">
-                <span>Subtotal:</span>
-                <span>Rs.{subtotal.toFixed(2)}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span>Tax (8%):</span>
-                <span>Rs.{tax.toFixed(2)}</span>
-              </div>
-              <Separator />
-              <div className="flex justify-between font-medium">
-                <span>Total:</span>
-                <span>Rs.{total.toFixed(2)}</span>
-              </div>
-            </div>
-
-            <div className="text-center text-sm text-muted-foreground pt-4">
-              <p>Thank you for staying at Grand Luxury Hotel!</p>
-              <p>We hope to see you again soon.</p>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowReceipt(false)}>
-              Close
-            </Button>
-            <Button>
-              <Printer className="mr-2 h-4 w-4" />
-              Print Receipt
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }
