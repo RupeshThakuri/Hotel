@@ -15,23 +15,22 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns"
 import { CalendarIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { ApiService } from "@/components/api/apiService"
+import { useEffect } from "react"
+import { Room } from "@/types/index"
 
 // Sample room data
-const rooms = [
-  { id: "1", name: "Deluxe Room", price: 199 },
-  { id: "2", name: "Executive Suite", price: 299 },
-  { id: "3", name: "Family Room", price: 249 },
-  { id: "4", name: "Standard Room", price: 149 },
-  { id: "5", name: "Premium Suite", price: 349 },
-  { id: "6", name: "Twin Room", price: 179 },
-]
+
+
+
 
 export default function BookingPage() {
   const searchParams = useSearchParams()
   const router = useRouter()
-  const roomId = searchParams.get("room")
+  const roomId = searchParams.get("rooms")
 
   const [selectedRoom, setSelectedRoom] = useState(roomId || "")
+  const [rooms, setRooms] = useState<Room[]>([])
   const [checkIn, setCheckIn] = useState<Date>()
   const [checkOut, setCheckOut] = useState<Date>()
   const [guests, setGuests] = useState("1")
@@ -39,35 +38,105 @@ export default function BookingPage() {
     fullName: "",
     email: "",
     phone: "",
+    address: "",
   })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
     setFormData((prev) => ({ ...prev, [name]: value }))
   }
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
 
-    // In a real app, you would submit this data to your backend
-    // For now, we'll just navigate to the confirmation page with query params
-    const params = new URLSearchParams({
-      room: selectedRoom,
-      checkIn: checkIn ? checkIn.toISOString() : "",
-      checkOut: checkOut ? checkOut.toISOString() : "",
-      guests,
-      fullName: formData.fullName,
-      email: formData.email,
-      phone: formData.phone,
-    })
 
-    router.push(`/booking/confirmation?${params.toString()}`)
+
+useEffect(() => {
+  const fetchRooms = async () => {
+    try {
+      const response = await ApiService.getData("rooms")
+    
+      setRooms(response) // adjust this after seeing the response
+    } catch (err: any) {
+      console.error("Failed to fetch rooms:", err)
+      setError("Could not load rooms. Please try again later.")
+    } finally {
+      setLoading(false)
+    }
   }
 
+  fetchRooms()
+}, [])
+
+
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+
+    if (!checkIn || !checkOut || !selectedRoom) {
+      alert("Please fill in all required fields.")
+      return
+    }
+
+    try {
+      const dataToSend = {
+        customer_name: formData.fullName,
+        customer_email: formData.email,
+        customer_phone: formData.phone,
+        customer_address: formData.address, // Assuming address is not required for now
+        guests: Number(guests),
+        totalPrice: totalPrice,
+
+        room_id:  Number(selectedRoom),
+
+        check_in: checkIn.toISOString().split("T")[0],
+        check_out: checkOut.toISOString().split("T")[0],
+      }
+
+      const reservation = await ApiService.createData("reservations", dataToSend)
+      console.log("Reservation created:", reservation)
+      const reservationId = reservation.data.id;
+      console.log("Reservation ID:", reservationId)
+
+    
+    
+      const params = new URLSearchParams({
+        room:selectedRoom ,
+        checkIn: checkIn ? checkIn.toISOString() : "",
+        checkOut: checkOut ? checkOut.toISOString() : "",
+        guests,
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: formData.phone,
+        totalPrice: totalPrice.toString(),
+        room_id: selectedRoom,
+        
+      })
+
+      // Navigate to confirmation page with the reservation ID
+      router.push(`/booking/confirmation?${params.toString()}`)
+    } catch (error: any) {
+      console.error("Reservation failed:", error.message)
+      alert(`Reservation failed: ${error.message}`)
+    }
+  }
+
+
+
+
+
+
+
+
+
+
+
   // Calculate total price
-  const selectedRoomData = rooms.find((room) => room.id === selectedRoom)
+  const selectedRoomData = Array.isArray(rooms)
+    ? rooms.find((room) => room.id === Number(selectedRoom))
+    : null;
   const nights = checkIn && checkOut ? Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24)) : 0
-  const totalPrice = selectedRoomData && nights > 0 ? selectedRoomData.price * nights : 0
+  const totalPrice = selectedRoomData && nights > 0 ? selectedRoomData.price * nights : 0.00
 
   return (
     <>
@@ -103,9 +172,10 @@ export default function BookingPage() {
                           <SelectContent>
                             {rooms.map((room) => (
                               <SelectItem key={room.id} value={room.id}>
-                                {room.name} - ${room.price}/night
+                                {room.type} {room.bed_type} - Rs{room.price}/night
                               </SelectItem>
                             ))}
+
                           </SelectContent>
                         </Select>
                       </div>
@@ -213,17 +283,28 @@ export default function BookingPage() {
                         />
                       </div>
                     </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="phone">Phone Number</Label>
-                      <Input
-                        id="phone"
-                        name="phone"
-                        type="tel"
-                        value={formData.phone}
-                        onChange={handleInputChange}
-                        required
-                      />
+                    <div className="grid md:grid-cols-2 gap-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="phone">Phone Number</Label>
+                        <Input
+                          id="phone"
+                          name="phone"
+                          type="tel"
+                          value={formData.phone}
+                          onChange={handleInputChange}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="fullName">Address</Label>
+                        <Input
+                          id="address"
+                          name="address"
+                          value={formData.address}
+                          onChange={handleInputChange}
+                          required
+                        />
+                      </div>
                     </div>
                   </div>
 
@@ -244,7 +325,7 @@ export default function BookingPage() {
                 <div className="space-y-1">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Room:</span>
-                    <span>{selectedRoomData?.name || "Not selected"}</span>
+                    <span>{selectedRoomData?.type || "Not selected"}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Check-in:</span>

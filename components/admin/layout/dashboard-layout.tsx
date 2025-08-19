@@ -47,6 +47,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
     { name: "Employees", href: "/admin/employees", icon: Users },
     { name: "Inventory", href: "/admin/inventory", icon: ShoppingCart },
     { name: "Restaurant", href: "/admin/restaurant", icon: Utensils },
+    { name: "Reservations", href: "/admin/reservations", icon: Users },
     { name: "Settings", href: "/admin/settings", icon: Settings },
   ]
 
@@ -71,11 +72,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                   <Link
                     key={item.name}
                     href={item.href}
-                    className={`flex items-center px-3 py-2 rounded-md text-sm font-medium ${
-                      isActive
+                    className={`flex items-center px-3 py-2 rounded-md text-sm font-medium ${isActive
                         ? "bg-primary/10 text-primary"
                         : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                    }`}
+                      }`}
                   >
                     <item.icon className="mr-3 h-5 w-5" />
                     {item.name}
@@ -131,7 +131,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
               <span className="text-primary-foreground font-semibold">GH</span>
             </div>
-           
+
           </Link>
           <Sheet open={isMobileNavOpen} onOpenChange={setIsMobileNavOpen}>
             <SheetTrigger asChild>
@@ -159,11 +159,10 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                       <Link
                         key={item.name}
                         href={item.href}
-                        className={`flex items-center px-3 py-2 rounded-md text-sm font-medium ${
-                          isActive
+                        className={`flex items-center px-3 py-2 rounded-md text-sm font-medium ${isActive
                             ? "bg-primary/10 text-primary"
                             : "text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                        }`}
+                          }`}
                         onClick={() => setIsMobileNavOpen(false)}
                       >
                         <item.icon className="mr-3 h-5 w-5" />

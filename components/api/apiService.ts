@@ -125,6 +125,28 @@ export const ApiService = {
       throw error
     }
   },
+
+  userDefinedFunction: async (url: string, id: number, section: string, data: any) => {
+    try {
+      // Use PATCH method and send data with 'data' key (not 'body')
+      const response = await axios.patch(`${BASE_URL}/${url}/${id}/${section}`, data, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      return response.data;
+    } catch (error: any) {
+      console.error("Error in user-defined function:", error);
+
+      if (error.response) {
+        console.error("Error response data:", error.response.data);
+        throw new Error(error.response.data.message ?? `HTTP error! status: ${error.response.status}`);
+      }
+
+      throw error;
+    }
+  }
 }
 
 /*

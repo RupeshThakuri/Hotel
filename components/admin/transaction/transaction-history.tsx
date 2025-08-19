@@ -1,8 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { Calendar, Download, Search } from "lucide-react"
-
+import { useEffect, useState } from "react"
+import { Calendar, Download, Search, ArrowUp, ArrowDown, TestTube } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -11,308 +10,392 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar as CalendarComponent } from "@/components/ui/calendar"
-import {
-  Pagination,
-  PaginationContent,
-  PaginationEllipsis,
-  PaginationItem,
-  PaginationLink,
-  PaginationNext,
-  PaginationPrevious,
-} from "@/components/ui/pagination"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { ApiService } from "@/components/api/apiService"
+import { Transaction } from "@/types/index"
+
+type SortField = "payment_date" | "customer_name" | "total_amount" | "amount_paid" | "due_left"
+type SortDirection = "asc" | "desc"
 
 export function TransactionHistory() {
-  const [searchQuery, setSearchQuery] = useState("")
-  const [typeFilter, setTypeFilter] = useState("all")
-  const [statusFilter, setStatusFilter] = useState("all")
-  const [date, setDate] = useState(null)
+    const [searchQuery, setSearchQuery] = useState("")
+    const [statusFilter, setStatusFilter] = useState("all")
+    const [date, setDate] = useState<Date | null>(null)
+    const [transactions, setTransactions] = useState<Transaction[]>([])
+    const [loading, setLoading] = useState(true)
+    const [error, setError] = useState<string | null>(null)
+    const [usingMockData, setUsingMockData] = useState(false)
 
-  const transactions = [
-    {
-      id: "TRX-001",
-      date: "2023-05-10",
-      customer: "John Smith",
-      room: "301",
-      amount: "$245.50",
-      type: "Room Service",
-      status: "completed",
-      items: "Dinner, Wine, Dessert",
-    },
-    {
-      id: "TRX-002",
-      date: "2023-05-10",
-      customer: "Sarah Johnson",
-      room: "205",
-      amount: "$120.00",
-      type: "Restaurant",
-      status: "processing",
-      items: "Lunch for two",
-    },
-    {
-      id: "TRX-003",
-      date: "2023-05-09",
-      customer: "Michael Brown",
-      room: "512",
-      amount: "$1,250.00",
-      type: "Room Charge",
-      status: "completed",
-      items: "3 nights - Deluxe Suite",
-    },
-    {
-      id: "TRX-004",
-      date: "2023-05-09",
-      customer: "Emma Wilson",
-      room: "418",
-      amount: "$85.75",
-      type: "Spa Services",
-      status: "completed",
-      items: "Massage, Facial",
-    },
-    {
-      id: "TRX-005",
-      date: "2023-05-08",
-      customer: "David Lee",
-      room: "107",
-      amount: "$350.00",
-      type: "Restaurant",
-      status: "failed",
-      items: "Dinner party of 4",
-    },
-    {
-      id: "TRX-006",
-      date: "2023-05-08",
-      customer: "Jennifer Garcia",
-      room: "220",
-      amount: "$75.00",
-      type: "Room Service",
-      status: "completed",
-      items: "Breakfast, Newspaper",
-    },
-    {
-      id: "TRX-007",
-      date: "2023-05-07",
-      customer: "Robert Martinez",
-      room: "315",
-      amount: "$180.00",
-      type: "Spa Services",
-      status: "completed",
-      items: "Couples Massage",
-    },
-    {
-      id: "TRX-008",
-      date: "2023-05-07",
-      customer: "Lisa Anderson",
-      room: "401",
-      amount: "$950.00",
-      type: "Room Charge",
-      status: "completed",
-      items: "2 nights - Presidential Suite",
-    },
-    {
-      id: "TRX-009",
-      date: "2023-05-06",
-      customer: "James Wilson",
-      room: "210",
-      amount: "$65.00",
-      type: "Restaurant",
-      status: "completed",
-      items: "Breakfast Buffet",
-    },
-    {
-      id: "TRX-010",
-      date: "2023-05-06",
-      customer: "Patricia Moore",
-      room: "118",
-      amount: "$225.00",
-      type: "Room Service",
-      status: "refunded",
-      items: "Dinner, Champagne",
-    },
-  ]
+    const [sortField, setSortField] = useState<SortField>("payment_date")
+    const [sortDirection, setSortDirection] = useState<SortDirection>("desc")
 
-  const filteredTransactions = transactions.filter((transaction) => {
-    const matchesSearch =
-      transaction.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      transaction.customer.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      transaction.room.includes(searchQuery)
+    const fetchTransactions = async () => {
+        try {
+            setLoading(true);
+            setError(null);
+            const response = await ApiService.getData("payments");
+            if (response && Array.isArray(response)) {
+                setTransactions(
+                    response.map((item: any) => ({
+                        id: item.id.toString(),
+                        payment_date: item.payment_date,
+                        full_name: item.customer?.full_name || "N/A",
+                        room_number: item.room?.room_number?.toString() || "N/A",
+                        total_amount: Number(item.total_amount) || 0,
+                        amount_paid: Number(item.amount_paid) || 0,
+                        due_left: Number(item.due_left) || 0,
+                        payment_status: item.payment_status || "pending",
+                    }))
+                );
+                setUsingMockData(false);
+            } else {
+                console.warn("Unexpected API response format");
+                setTransactions([]);
+            }
+        } catch (err) {
+            console.error("Error fetching transactions:", err);
+            setError(err instanceof Error ? err.message : "Unknown error occurred");
+            setTransactions([]);
+        } finally {
+            setLoading(false);
+        }
+    };
 
-    const matchesType = typeFilter === "all" || transaction.type === typeFilter
-    const matchesStatus = statusFilter === "all" || transaction.status === statusFilter
-    const matchesDate = !date || transaction.date === date.toISOString().split("T")[0]
+    useEffect(() => {
+        fetchTransactions()
+    }, [])
 
-    return matchesSearch && matchesType && matchesStatus && matchesDate
-  })
+    const filteredAndSortedTransactions = transactions
+        .filter((transaction) => {
+            const customerName = transaction?.full_name || ""
+            const roomNumber = transaction?.room_number || ""
+            const bookingId = transaction?.toString() || ""
 
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "completed":
-        return <Badge className="bg-green-500">Completed</Badge>
-      case "processing":
-        return (
-          <Badge variant="outline" className="border-blue-500 text-blue-500">
-            Processing
-          </Badge>
-        )
-      case "failed":
-        return <Badge variant="destructive">Failed</Badge>
-      case "refunded":
-        return (
-          <Badge variant="outline" className="border-amber-500 text-amber-500">
-            Refunded
-          </Badge>
-        )
-      default:
-        return <Badge>{status}</Badge>
+            const matchesSearch =
+                bookingId.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                roomNumber.toLowerCase().includes(searchQuery.toLowerCase())
+
+            const matchesStatus =
+                statusFilter === "all" ||
+                transaction.payment_status?.toLowerCase() === statusFilter.toLowerCase() ||
+                (statusFilter === "completed" && transaction.payment_status?.toLowerCase() === "active") ||
+                (statusFilter === "pending" && transaction.payment_status?.toLowerCase() === "inactive")
+
+            const matchesDate = !date || new Date(transaction.payment_date).toDateString() === date.toDateString()
+
+            return matchesSearch && matchesStatus && matchesDate
+        })
+        .sort((a, b) => {
+            let aValue: any
+            let bValue: any
+
+            switch (sortField) {
+                case "customer_name":
+                    aValue = a?.full_name || ""
+                    bValue = b?.full_name || ""
+                    break
+                case "payment_date":
+                    aValue = new Date(a.payment_date).getTime()
+                    bValue = new Date(b.payment_date).getTime()
+                    break
+                default:
+                    aValue = a[sortField as keyof Transaction]
+                    bValue = b[sortField as keyof Transaction]
+            }
+
+            if (typeof aValue === "string") {
+                aValue = aValue.toLowerCase()
+                bValue = bValue.toLowerCase()
+            }
+
+            if (aValue < bValue) return sortDirection === "asc" ? -1 : 1
+            if (aValue > bValue) return sortDirection === "asc" ? 1 : -1
+            return 0
+        })
+
+    const handleSort = (field: SortField) => {
+        if (sortField === field) {
+            setSortDirection(sortDirection === "asc" ? "desc" : "asc")
+        } else {
+            setSortField(field)
+            setSortDirection("asc")
+        }
     }
-  }
 
-  const transactionTypes = ["Room Service", "Restaurant", "Room Charge", "Spa Services"]
-  const statuses = ["completed", "processing", "failed", "refunded"]
+    const getStatusBadge = (status: string) => {
+        const normalizedStatus = status?.toLowerCase() || ""
+        switch (normalizedStatus) {
+            case "active":
+            case "completed":
+            case "paid":
+            case "success":
+                return <Badge className="bg-green-500 text-white">Completed</Badge>
+            case "inactive":
+            case "pending":
+                return <Badge className="bg-red-500 text-white">Due</Badge>
+            case "failed":
+            case "error":
+                return <Badge variant="destructive">Failed</Badge>
+            case "partial":
+                return <Badge className="bg-yellow-500 text-white">Pending</Badge>
+            default:
+                return <Badge variant="outline">{status}</Badge>
+        }
+    }
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-3xl font-bold tracking-tight">Transaction History</h1>
-        <p className="text-muted-foreground">View and manage all financial transactions</p>
-      </div>
+    const handleExport = () => {
+        const csvContent = [
+            ["ID", "Date", "Customer", "Room", "Total", "Paid", "Due", "Status"],
+            ...filteredAndSortedTransactions.map((t) => [
+                t.payment_date,
+                new Date(t.payment_date).toLocaleDateString(),
+                t?.full_name || "N/A",
+                t?.room_number || "N/A",
+                t.total_amount.toFixed(2),
+                t.amount_paid.toFixed(2),
+                t.due_left.toFixed(2),
+                t.payment_status || "N/A",
+            ]),
+        ]
+            .map((row) => row.join(","))
+            .join("\n")
 
-      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative flex-1 md:flex-none">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              type="search"
-              placeholder="Search transactions..."
-              className="pl-8 w-full md:w-[300px]"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
+        const blob = new Blob([csvContent], { type: "text/csv" })
+        const url = window.URL.createObjectURL(blob)
+        const a = document.createElement("a")
+        a.href = url
+        a.download = `transactions-${new Date().toISOString().split("T")[0]}.csv`
+        a.click()
+        window.URL.revokeObjectURL(url)
+    }
 
-          <Select value={typeFilter} onValueChange={setTypeFilter}>
-            <SelectTrigger className="w-full md:w-[180px]">
-              <SelectValue placeholder="Transaction Type" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Types</SelectItem>
-              {transactionTypes.map((type) => (
-                <SelectItem key={type} value={type}>
-                  {type}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+    if (loading) {
+        return (
+            <div className="flex items-center justify-center p-8">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-2"></div>
+                    <p>Loading transactions...</p>
+                </div>
+            </div>
+        )
+    }
 
-          <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-full md:w-[180px]">
-              <SelectValue placeholder="Status" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              {statuses.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {status.charAt(0).toUpperCase() + status.slice(1)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
 
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="outline" className="w-full md:w-auto">
-                <Calendar className="mr-2 h-4 w-4" />
-                {date ? date.toLocaleDateString() : "Pick a date"}
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-              <CalendarComponent mode="single" selected={date} onSelect={setDate} initialFocus />
-            </PopoverContent>
-          </Popover>
+    return (
+        <div className="flex flex-col gap-6">
+            {usingMockData && (
+                <Alert className="border-yellow-200 bg-yellow-50">
+                    <TestTube className="h-4 w-4" />
+                    <AlertDescription>
+                        <strong>Development Mode:</strong> Currently using mock data. Set up your API connection to see real data.
+                    </AlertDescription>
+                </Alert>
+            )}
 
-          {(searchQuery || typeFilter !== "all" || statusFilter !== "all" || date) && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                setSearchQuery("")
-                setTypeFilter("all")
-                setStatusFilter("all")
-                setDate(null)
-              }}
-            >
-              Clear Filters
-            </Button>
-          )}
+            <div className="flex flex-col sm:flex-row gap-4">
+                <div className="relative flex-1">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+                    <Input
+                        placeholder="Search by ID, name, or room number..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="pl-10"
+                    />
+                </div>
+
+                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger className="w-full sm:w-[180px]">
+                        <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Status</SelectItem>
+                        <SelectItem value="completed">Completed</SelectItem>
+                        <SelectItem value="pending">Due</SelectItem>
+                        <SelectItem value="remain">Others</SelectItem>
+                    </SelectContent>
+                </Select>
+
+                <Popover>
+                    <PopoverTrigger asChild>
+                        <Button variant="outline" className="w-full sm:w-[180px] bg-transparent">
+                            <Calendar className="mr-2 h-4 w-4" />
+                            {date ? date.toLocaleDateString() : "Filter by date"}
+                        </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                        <CalendarComponent
+                            mode="single"
+                            selected={date || undefined}
+                            onSelect={(selectedDate) => setDate(selectedDate || null)}
+                            initialFocus
+                        />
+                        {date && (
+                            <div className="p-3 border-t">
+                                <Button variant="outline" size="sm" onClick={() => setDate(null)} className="w-full">
+                                    Clear Date Filter
+                                </Button>
+                            </div>
+                        )}
+                    </PopoverContent>
+                </Popover>
+
+                <Button onClick={handleExport} variant="outline" className="w-full sm:w-auto bg-transparent">
+                    <Download className="mr-2 h-4 w-4" />
+                    Export CSV
+                </Button>
+            </div>
+
+            <Card>
+                <CardHeader className="p-4">
+                    <CardTitle className="flex items-center gap-2">
+                        Transaction History
+                        {usingMockData && (
+                            <Badge variant="outline" className="text-xs">
+                                Mock Data
+                            </Badge>
+                        )}
+                    </CardTitle>
+                    <CardDescription>
+                        {filteredAndSortedTransactions.length} of {transactions.length} transactions
+                        {searchQuery && ` matching "${searchQuery}"`}
+                        {statusFilter !== "all" && ` with status "${statusFilter}"`}
+                        {date && ` on ${date.toLocaleDateString()}`}
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="p-0">
+                    <div className="overflow-x-auto">
+                        <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>ID</TableHead>
+                                    <TableHead>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleSort("payment_date")}
+                                            className="h-auto p-0 font-semibold"
+                                        >
+                                            Date
+                                            {sortField === "payment_date" &&
+                                                (sortDirection === "asc" ? (
+                                                    <ArrowUp className="ml-1 h-3 w-3" />
+                                                ) : (
+                                                    <ArrowDown className="ml-1 h-3 w-3" />
+                                                ))}
+                                        </Button>
+                                    </TableHead>
+                                    <TableHead>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleSort("customer_name")}
+                                            className="h-auto p-0 font-semibold"
+                                        >
+                                            Customer
+                                            {sortField === "customer_name" &&
+                                                (sortDirection === "asc" ? (
+                                                    <ArrowUp className="ml-1 h-3 w-3" />
+                                                ) : (
+                                                    <ArrowDown className="ml-1 h-3 w-3" />
+                                                ))}
+                                        </Button>
+                                    </TableHead>
+                                    <TableHead>Room</TableHead>
+                                    <TableHead>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleSort("total_amount")}
+                                            className="h-auto p-0 font-semibold"
+                                        >
+                                            Total
+                                            {sortField === "total_amount" &&
+                                                (sortDirection === "asc" ? (
+                                                    <ArrowUp className="ml-1 h-3 w-3" />
+                                                ) : (
+                                                    <ArrowDown className="ml-1 h-3 w-3" />
+                                                ))}
+                                        </Button>
+                                    </TableHead>
+                                    <TableHead>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleSort("amount_paid")}
+                                            className="h-auto p-0 font-semibold"
+                                        >
+                                            Paid
+                                            {sortField === "amount_paid" &&
+                                                (sortDirection === "asc" ? (
+                                                    <ArrowUp className="ml-1 h-3 w-3" />
+                                                ) : (
+                                                    <ArrowDown className="ml-1 h-3 w-3" />
+                                                ))}
+                                        </Button>
+                                    </TableHead>
+                                    <TableHead>
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            onClick={() => handleSort("due_left")}
+                                            className="h-auto p-0 font-semibold"
+                                        >
+                                            Due
+                                            {sortField === "due_left" &&
+                                                (sortDirection === "asc" ? (
+                                                    <ArrowUp className="ml-1 h-3 w-3" />
+                                                ) : (
+                                                    <ArrowDown className="ml-1 h-3 w-3" />
+                                                ))}
+                                        </Button>
+                                    </TableHead>
+                                    <TableHead>Status</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {filteredAndSortedTransactions.length > 0 ? (
+                                    filteredAndSortedTransactions.map((transaction) => (
+                                        <TableRow key={transaction.id} className="hover:bg-muted/50">
+                                            <TableCell className="font-medium">TXA-{transaction.id}</TableCell>
+                                            <TableCell>{new Date(transaction.payment_date).toLocaleDateString()}</TableCell>
+                                            <TableCell className="font-medium">{transaction.full_name || "N/A"}</TableCell>
+                                            <TableCell>{transaction.room_number || "N/A"}</TableCell>
+                                            <TableCell className="font-mono">Rs.{transaction.total_amount.toFixed(2)}</TableCell>
+                                            <TableCell className="font-mono">Rs.{transaction.amount_paid.toFixed(2)}</TableCell>
+                                            <TableCell className="font-mono">Rs.{transaction.due_left.toFixed(2)}</TableCell>
+                                            <TableCell>{getStatusBadge(transaction.payment_status)}</TableCell>
+                                        </TableRow>
+                                    ))
+                                ) : (
+                                    <TableRow>
+                                        <TableCell colSpan={8} className="text-center py-8">
+                                            <div className="text-muted-foreground">
+                                                {transactions.length === 0
+                                                    ? "No transactions found"
+                                                    : "No transactions match your current filters"}
+                                            </div>
+                                            {(searchQuery || statusFilter !== "all" || date) && (
+                                                <Button
+                                                    variant="link"
+                                                    onClick={() => {
+                                                        setSearchQuery("")
+                                                        setStatusFilter("all")
+                                                        setDate(null)
+                                                    }}
+                                                    className="mt-2"
+                                                >
+                                                    Clear all filters
+                                                </Button>
+                                            )}
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    </div>
+                </CardContent>
+            </Card>
         </div>
-
-        <Button variant="outline">
-          <Download className="mr-2 h-4 w-4" />
-          Export
-        </Button>
-      </div>
-
-      <Card>
-        <CardHeader className="p-4">
-          <CardTitle>All Transactions</CardTitle>
-          <CardDescription>
-            Showing {filteredTransactions.length} of {transactions.length} transactions
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Transaction ID</TableHead>
-                <TableHead>Date</TableHead>
-                <TableHead>Customer</TableHead>
-                <TableHead>Room</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead className="hidden md:table-cell">Type</TableHead>
-                <TableHead className="hidden md:table-cell">Items</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredTransactions.map((transaction) => (
-                <TableRow key={transaction.id}>
-                  <TableCell className="font-medium">{transaction.id}</TableCell>
-                  <TableCell>{transaction.date}</TableCell>
-                  <TableCell>{transaction.customer}</TableCell>
-                  <TableCell>{transaction.room}</TableCell>
-                  <TableCell>{transaction.amount}</TableCell>
-                  <TableCell className="hidden md:table-cell">{transaction.type}</TableCell>
-                  <TableCell className="hidden md:table-cell">{transaction.items}</TableCell>
-                  <TableCell>{getStatusBadge(transaction.status)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-
-      <Pagination>
-        <PaginationContent>
-          <PaginationItem>
-            <PaginationPrevious href="#" />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink href="#" isActive>
-              1
-            </PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink href="#">2</PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationLink href="#">3</PaginationLink>
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationEllipsis />
-          </PaginationItem>
-          <PaginationItem>
-            <PaginationNext href="#" />
-          </PaginationItem>
-        </PaginationContent>
-      </Pagination>
-    </div>
-  )
+    )
 }

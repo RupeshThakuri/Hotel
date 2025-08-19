@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Minus, Plus, Trash, ShoppingCart, Save, Search } from "lucide-react"
+import { Minus, Plus, Trash, ShoppingCart, Save, Search } from 'lucide-react'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -13,13 +13,20 @@ import type { Item, Inventory } from "@/types"
 import { ApiService } from "@/components/api/apiService"
 
 interface ItemsManagerProps {
-  roomID?: number | null
+  roomID?: number
   menuItems?: Inventory[]
+  setRoomItems?: React.Dispatch<React.SetStateAction<Item[]>>
   setTotalPrice?: React.Dispatch<React.SetStateAction<number>>
   onItemsChange?: (items: Item[], totals: { totalItems: number; totalPrice: number }) => void
 }
 
-const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onItemsChange, setTotalPrice }) => {
+const ItemsManager: React.FC<ItemsManagerProps> = ({ 
+  roomID, 
+  menuItems = [], 
+  onItemsChange, 
+  setTotalPrice, 
+  setRoomItems 
+}) => {
   const [items, setItems] = useState<Item[]>([])
   const [newItemCollection, setNewItemCollection] = useState<Item[]>([])
   const [newItem, setNewItem] = useState<{ item_name: string; price: string; quantity: string }>({
@@ -42,6 +49,9 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
         const savedItems = await ApiService.showData("items", roomID)
         if (Array.isArray(savedItems)) {
           setItems(savedItems)
+          if (setRoomItems) {
+            setRoomItems(savedItems)
+          }
         } else {
           setItems([])
         }
@@ -52,7 +62,7 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
     }
 
     fetchItems()
-  }, [roomID])
+  }, [roomID, setRoomItems])
 
   // Calculate totals
   const totalItems =
@@ -61,11 +71,12 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
   const totalPrice =
     items.reduce((sum, item) => sum + item.price * item.quantity, 0) +
     newItemCollection.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  
   useEffect(() => {
     if (setTotalPrice) {
-      setTotalPrice(totalPrice);
+      setTotalPrice(totalPrice)
     }
-  }, [totalPrice, setTotalPrice]);
+  }, [totalPrice, setTotalPrice])
 
   // Notify parent component of changes
   useEffect(() => {
@@ -83,8 +94,7 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
     if (value.trim() && menuItems && menuItems.length > 0) {
       const filtered = menuItems.filter(
         (item) =>
-          item.name?.toLowerCase().includes(value.toLowerCase()) ||
-          item.name?.toLowerCase().includes(value.toLowerCase()),
+          item.name?.toLowerCase().includes(value.toLowerCase())
       )
       setFilteredItems(filtered)
       setShowDropdown(true)
@@ -98,7 +108,7 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
   const handleSelectMenuItem = (selectedItem: Inventory) => {
     setNewItem({
       item_name: selectedItem.name || "",
-      price: selectedItem.quantity.toString(), //chnage this to price when there is price added on inventory
+      price: selectedItem.price.toString(), 
       quantity: "1",
     })
     setShowDropdown(false)
@@ -132,15 +142,18 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
       return
     }
 
+    const newItemToAdd: Item = {
+      id: Date.now(), 
+      item_name: newItem.item_name.trim(),
+      price: parsedPrice,
+      quantity: parsedQty,
+      total_amount: parsedPrice * parsedQty,
+      room_id: roomID,
+      inventory_id: menuItems.find((item) => item.name === newItem.item_name)?.id,
+    }
+
     setNewItemCollection((prev) => [
-      ...prev,
-      {
-        item_name: newItem.item_name.trim(),
-        price: parsedPrice,
-        quantity: parsedQty,
-        room_id: roomID,
-        inventory_id: menuItems.find((item) => item.name === newItem.item_name)?.id,
-      },
+      ...prev, newItemToAdd,
     ])
 
     setNewItem({ item_name: "", price: "", quantity: "1" })
@@ -160,12 +173,12 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
     const existingItem = items.find((item) => item.id === id)
     if (existingItem) {
       setItems((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, quantity } : item)),
+        prev.map((item) => (item.id === id ? { ...item, quantity, total_amount: item.price * quantity } : item)),
       )
     } else {
       // Check if item is in new collection
       setNewItemCollection((prev) =>
-        prev.map((item) => (item.id === id ? { ...item, quantity } : item)),
+        prev.map((item) => (item.id === id ? { ...item, quantity, total_amount: item.price * quantity } : item)),
       )
     }
     setIsSaved(false)
@@ -237,10 +250,10 @@ const ItemsManager: React.FC<ItemsManagerProps> = ({ roomID, menuItems = [], onI
                     >
                       <div className="flex justify-between items-center">
                         <div>
-                          <div className="font-medium text-sm">{item.name || item.name}</div>
-                          <div className="text-xs text-muted-foreground">{"category here"}</div>
+                          <div className="font-medium text-sm">{item.name}</div>
+                          <div className="text-xs text-muted-foreground">Category: {item.category_id}</div>
                         </div>
-                        <div className="text-sm font-semibold">Rs.{200}</div>
+                        <div className="text-sm font-semibold">Rs.{item.price}</div>
                       </div>
                     </div>
                   ))}

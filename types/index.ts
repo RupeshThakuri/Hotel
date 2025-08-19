@@ -52,6 +52,7 @@ export interface Customer {
   email: string
   phone: string
   status: string
+  check_in: string
   address: string
   city: string
   country: string
@@ -60,27 +61,14 @@ export interface Customer {
   document: File
 }
 
-export interface Transaction {
-  id: string
-  date: string
-  customer: Customer
-  room: Room
-  amount: number
-  type: TransactionType
-  status: TransactionStatus
-  items: string
-  createdAt: string
-  updatedAt: string
-}
-
 export type TransactionType = "Room Service" | "Restaurant" | "Room Charge" | "Spa Services"
 
 export type TransactionStatus = "completed" | "processing" | "failed" | "refunded"
 
 export interface Booking {
   id: string
-  customer: Customer
-  room: Room
+  room_id: number
+  customer_id: Customer
   checkIn: string
   checkOut: string
   adults: number
@@ -112,32 +100,101 @@ export type Employee = {
 export type Item = {
   id: number
   item_name: string
-  inventory_id: number
+  inventory_id: number | undefined
   price: number
   quantity: number
   total_amount: number
-  room_id: number
+  room_id: number | undefined
 }
 
-export type Inventory ={
+export type Category = {
   id: number
-  inventory_code : string
+  name: string
+}
+
+export type Inventory = {
+  id: number
+  inventory_code: string
   name: string
   category_id: number
+  category: Category
   quantity: number
+  price: number
   unit: string
   min_stock: number
   supplier: string
   location: string
 }
 
-export type Payment ={
+export type Payment = {
   room_id: number
   booking_id: number
   customer_id: number
-  item_id: number
-  tax: number
-  total_price: number
+
+
+  total_amount: number
+  amount_paid: number
+  payment_status: string
+  discounts: number
+  payment_date: string
   payment_method: string
   notes: string
+}
+
+// Payment Processing Types
+export interface PaymentRecord {
+  id: number
+  bookingId?: string
+  customerId: string
+  customerName: string
+  roomId: number
+  roomNumber: string
+  roomType: string
+  totalAmount: number
+  paidAmount: number
+  paymentType: PaymentType
+  paymentMethod: PaymentMethod
+  paymentStatus: PaymentRecordStatus
+  transactionId?: string
+  notes?: string
+  items: PaymentItem[]
+  createdAt: string
+  updatedAt: string
+  processedBy: string
+}
+
+export type PaymentType = "advance" | "normal" | "due"
+
+export type PaymentMethod = "cash" | "card" | "room_charge" | "bank_transfer"
+
+export type PaymentRecordStatus = "pending" | "completed" | "failed" | "refunded"
+
+export type Reservation = {
+  id?: number; // optional if not yet created
+  customer_name: string;
+  customer_email: string;
+  customer_phone: string;
+  customer_address: string;
+  guests: number;
+  room_type: string;
+  check_in: string;  // ISO format date string e.g., "2025-08-05"
+  check_out: string; // ISO format date string
+  status: string;
+  created_at?: string;
+  updated_at?: string;
+  room_id?: number; // optional if not yet assigned
+  room ?: Room
+  totalPrice?: number; // optional if not yet calculated
+};
+
+
+export type Transaction = {
+  id: string;
+  payment_date: string;
+  full_name: string;
+  room_number: string;
+  total_amount: number;
+  amount_paid: number;
+  due_left: number;
+  payment_status: string;
 }

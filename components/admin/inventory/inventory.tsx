@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -26,218 +26,390 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { AlertCircle, Edit, MoreHorizontal, Plus, Search, Trash } from "lucide-react"
+import { AlertCircle, Edit, MoreHorizontal, Plus, Search, Trash, Tag } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { ApiService } from "@/components/api/apiService"
+import type { Inventory, Category } from "@/types/index"
+import { useToast } from "@/hooks/use-toast"
 
-// Sample inventory data
-const initialInventory = [
+const initialInventory: Inventory[] = [
   {
-    id: "INV001",
+    id: 1,
+    inventory_code: "INV001",
     name: "Bath Towels",
-    category: "Linens",
+    category_id: 1,
+    category: { id: 1, name: "Linens" }, 
     quantity: 250,
+    price: 15.99,
     unit: "Piece",
-    minStock: 50,
+    min_stock: 50,
     supplier: "Luxury Linens Co.",
     location: "Main Storage",
-    lastUpdated: "2023-05-10",
   },
   {
-    id: "INV002",
+    id: 2,
+    inventory_code: "INV002",
     name: "Hand Soap",
-    category: "Toiletries",
+    category_id: 2,
+    category: { id: 2, name: "Linens" }, 
     quantity: 180,
+    price: 3.5,
     unit: "Bottle",
-    minStock: 30,
+    min_stock: 30,
     supplier: "Clean Supplies Inc.",
     location: "Main Storage",
-    lastUpdated: "2023-05-12",
   },
   {
-    id: "INV003",
+    id: 3,
+    inventory_code: "INV003",
     name: "Toilet Paper",
-    category: "Toiletries",
+    category_id: 2,
+    category: { id: 3, name: "Linens" }, 
     quantity: 320,
+    price: 1.25,
     unit: "Roll",
-    minStock: 100,
+    min_stock: 100,
     supplier: "Clean Supplies Inc.",
     location: "Main Storage",
-    lastUpdated: "2023-05-08",
-  },
-  {
-    id: "INV004",
-    name: "Bed Sheets (Queen)",
-    category: "Linens",
-    quantity: 120,
-    unit: "Set",
-    minStock: 30,
-    supplier: "Luxury Linens Co.",
-    location: "Linen Room",
-    lastUpdated: "2023-05-15",
-  },
-  {
-    id: "INV005",
-    name: "Shampoo",
-    category: "Toiletries",
-    quantity: 210,
-    unit: "Bottle",
-    minStock: 50,
-    supplier: "Clean Supplies Inc.",
-    location: "Main Storage",
-    lastUpdated: "2023-05-11",
-  },
-  {
-    id: "INV006",
-    name: "Pillows",
-    category: "Bedding",
-    quantity: 85,
-    unit: "Piece",
-    minStock: 20,
-    supplier: "Comfort Bedding Ltd.",
-    location: "Linen Room",
-    lastUpdated: "2023-05-09",
-  },
-  {
-    id: "INV007",
-    name: "Coffee Pods",
-    category: "Food & Beverage",
-    quantity: 450,
-    unit: "Pod",
-    minStock: 100,
-    supplier: "Gourmet Supplies Co.",
-    location: "Kitchen Storage",
-    lastUpdated: "2023-05-14",
-  },
-  {
-    id: "INV008",
-    name: "Cleaning Solution",
-    category: "Cleaning",
-    quantity: 45,
-    unit: "Bottle",
-    minStock: 15,
-    supplier: "Clean Supplies Inc.",
-    location: "Maintenance Room",
-    lastUpdated: "2023-05-13",
   },
 ]
 
-export  function InventoryManagementPage() {
-  const [inventory, setInventory] = useState(initialInventory)
+const categoryMap: Record<number, string> = {
+  1: "Linens",
+  2: "Toiletries",
+  3: "Bedding",
+  4: "Food & Beverage",
+  5: "Cleaning",
+  6: "Maintenance",
+  7: "Office Supplies",
+}
+
+export function InventoryManagementPage() {
+  const [inventory, setInventory] = useState<Inventory[]>(initialInventory)
+  const [categories, setCategories] = useState<Category[]>([])
   const [searchQuery, setSearchQuery] = useState("")
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [isAddItemOpen, setIsAddItemOpen] = useState(false)
+  const [isAddCategoryOpen, setIsAddCategoryOpen] = useState(false)
   const [isEditItemOpen, setIsEditItemOpen] = useState(false)
-  const [selectedItem, setSelectedItem] = useState<string | null>(null)
+  const [selectedItem, setSelectedItem] = useState<number | null>(null)
+  const [loading, setLoading] = useState(false)
+  const { toast } = useToast()
+
   const [newItem, setNewItem] = useState({
+    inventory_code: "",
     name: "",
-    category: "",
+    category_id: "",
     quantity: "",
+    price: "",
     unit: "",
-    minStock: "",
-    supplier: "",
-    location: "",
-  })
-  const [editItem, setEditItem] = useState({
-    name: "",
-    category: "",
-    quantity: "",
-    unit: "",
-    minStock: "",
+    min_stock: "",
     supplier: "",
     location: "",
   })
 
-  // Filter inventory based on search query and category
+  const [editItem, setEditItem] = useState({
+    inventory_code: "",
+    name: "",
+    category_id: "",
+    quantity: "",
+    price: "",
+    unit: "",
+    min_stock: "",
+    supplier: "",
+    location: "",
+  })
+
+  const [newCategory, setNewCategory] = useState({
+    name: "",
+  })
+
+  useEffect(() => {
+    const fetchData = async () => {
+      setLoading(true)
+      try {
+        console.log("[v0] Fetching inventory and categories data...")
+
+        const [inventoryResponse, categoriesResponse] = await Promise.all([
+          ApiService.getData("inventory"),
+          ApiService.getData("category"),
+        ])
+
+        console.log("[v0] API Responses:", { inventoryResponse, categoriesResponse })
+
+        let inventoryData: Inventory[]
+        if (Array.isArray(inventoryResponse)) {
+          inventoryData = inventoryResponse
+        } else if (inventoryResponse && Array.isArray(inventoryResponse.data)) {
+          inventoryData = inventoryResponse.data
+        } else if (inventoryResponse && inventoryResponse.results && Array.isArray(inventoryResponse.results)) {
+          inventoryData = inventoryResponse.results
+        } else {
+          console.warn("[v0] Unexpected inventory response structure, using fallback data")
+          inventoryData = initialInventory
+        }
+
+        let categoriesData: Category[]
+        if (Array.isArray(categoriesResponse)) {
+          categoriesData = categoriesResponse
+        } else if (categoriesResponse && Array.isArray(categoriesResponse.data)) {
+          categoriesData = categoriesResponse.data
+        } else if (categoriesResponse && categoriesResponse.results && Array.isArray(categoriesResponse.results)) {
+          categoriesData = categoriesResponse.results
+        } else {
+          console.warn("[v0] Unexpected categories response structure, using fallback data")
+          categoriesData = Object.entries(categoryMap).map(([id, name]) => ({ id: Number(id), name }))
+        }
+
+        setInventory(inventoryData)
+        setCategories(categoriesData)
+        console.log("[v0] Data loaded:", inventoryData.length, "items,", categoriesData.length, "categories")
+
+        toast({
+          title: "Success",
+          description: `Loaded ${inventoryData.length} inventory items and ${categoriesData.length} categories`,
+        })
+      } catch (error) {
+        console.error("[v0] Error fetching data:", error)
+        setInventory(initialInventory)
+        setCategories(Object.entries(categoryMap).map(([id, name]) => ({ id: Number(id), name })))
+        toast({
+          title: "Error",
+          description: "Failed to load data. Using offline data.",
+          variant: "destructive",
+        })
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    fetchData()
+  }, [toast])
+
   const filteredInventory = inventory.filter((item) => {
     const matchesSearch =
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      item.supplier.toLowerCase().includes(searchQuery.toLowerCase())
-    const matchesCategory = categoryFilter === "all" || item.category === categoryFilter
+      item.inventory_code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (item.supplier && item.supplier.toLowerCase().includes(searchQuery.toLowerCase()))
+
+    const itemCategory =
+      categories.find((cat) => cat.id === item.category_id)?.name || categoryMap[item.category_id] || "Unknown"
+    const matchesCategory = categoryFilter === "all" || itemCategory === categoryFilter
+
     return matchesSearch && matchesCategory
   })
 
-  // Get low stock items
-  const lowStockItems = inventory.filter((item) => item.quantity <= item.minStock)
+  const lowStockItems = inventory.filter((item) => item.quantity <= item.min_stock)
 
-  // Get item by ID
-  const getItemById = (id: string) => {
+  const getItemById = (id: number) => {
     return inventory.find((item) => item.id === id)
   }
 
-  // Handle adding a new item
-  const handleAddItem = () => {
-    const itemToAdd = {
-      id: `INV${Math.floor(1000 + Math.random() * 9000)}`,
-      name: newItem.name,
-      category: newItem.category,
-      quantity: Number.parseInt(newItem.quantity),
-      unit: newItem.unit,
-      minStock: Number.parseInt(newItem.minStock),
-      supplier: newItem.supplier,
-      location: newItem.location,
-      lastUpdated: new Date().toISOString().split("T")[0],
+  const handleAddItem = async () => {
+    if (!newItem.name || !newItem.category_id || !newItem.quantity) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all required fields",
+        variant: "destructive",
+      })
+      return
     }
 
-    setInventory([...inventory, itemToAdd])
-    setIsAddItemOpen(false)
-    setNewItem({
-      name: "",
-      category: "",
-      quantity: "",
-      unit: "",
-      minStock: "",
-      supplier: "",
-      location: "",
-    })
+    setLoading(true)
+    try {
+      console.log("[v0] Adding new inventory item:", newItem)
+
+      const itemToAdd = {
+        inventory_code: newItem.inventory_code || `INV${Date.now()}`,
+        name: newItem.name,
+        category_id: Number.parseInt(newItem.category_id),
+        quantity: Number.parseInt(newItem.quantity),
+        price: Number.parseFloat(newItem.price) || 0,
+        unit: newItem.unit,
+        min_stock: Number.parseInt(newItem.min_stock) || 0,
+        supplier: newItem.supplier,
+        location: newItem.location,
+      }
+
+      const response = await ApiService.createData("inventory", itemToAdd)
+      console.log("[v0] Item added successfully:", response)
+
+      const newInventoryItem: Inventory = {
+        id: response.id || Date.now(),
+        ...itemToAdd,
+      }
+
+      setInventory([...inventory, newInventoryItem])
+      setIsAddItemOpen(false)
+
+      setNewItem({
+        inventory_code: "",
+        name: "",
+        category_id: "",
+        quantity: "",
+        price: "",
+        unit: "",
+        min_stock: "",
+        supplier: "",
+        location: "",
+      })
+
+      toast({
+        title: "Success",
+        description: "Inventory item added successfully",
+      })
+    } catch (error) {
+      console.error("[v0] Error adding item:", error)
+      toast({
+        title: "Error",
+        description: "Failed to add inventory item",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
-  // Handle editing an item
-  const handleEditItem = () => {
+  const handleEditItem = async () => {
     if (!selectedItem) return
 
-    setInventory(
-      inventory.map((item) =>
-        item.id === selectedItem
-          ? {
-              ...item,
-              name: editItem.name,
-              category: editItem.category,
-              quantity: Number.parseInt(editItem.quantity),
-              unit: editItem.unit,
-              minStock: Number.parseInt(editItem.minStock),
-              supplier: editItem.supplier,
-              location: editItem.location,
-              lastUpdated: new Date().toISOString().split("T")[0],
-            }
-          : item,
-      ),
-    )
-    setIsEditItemOpen(false)
-    setSelectedItem(null)
+    setLoading(true)
+    try {
+      console.log("[v0] Updating inventory item:", selectedItem, editItem)
+
+      const itemToUpdate = {
+        inventory_code: editItem.inventory_code,
+        name: editItem.name,
+        category_id: Number.parseInt(editItem.category_id),
+        quantity: Number.parseInt(editItem.quantity),
+        price: Number.parseFloat(editItem.price) || 0,
+        unit: editItem.unit,
+        min_stock: Number.parseInt(editItem.min_stock) || 0,
+        supplier: editItem.supplier,
+        location: editItem.location,
+      }
+
+      await ApiService.updateData(`inventory/${selectedItem}`, itemToUpdate)
+      console.log("[v0] Item updated successfully")
+
+      setInventory(inventory.map((item) => (item.id === selectedItem ? { ...item, ...itemToUpdate } : item)))
+
+      setIsEditItemOpen(false)
+      setSelectedItem(null)
+
+      toast({
+        title: "Success",
+        description: "Inventory item updated successfully",
+      })
+    } catch (error) {
+      console.error("[v0] Error updating item:", error)
+      toast({
+        title: "Error",
+        description: "Failed to update inventory item",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
-  // Handle deleting an item
-  const handleDeleteItem = (itemId: string) => {
-    setInventory(inventory.filter((item) => item.id !== itemId))
+  const handleDeleteItem = async (itemId: number) => {
+    setLoading(true)
+    try {
+      console.log("[v0] Deleting inventory item:", itemId)
+
+      await ApiService.deleteData(`inventory/${itemId}`)
+      console.log("[v0] Item deleted successfully")
+
+      setInventory(inventory.filter((item) => item.id !== itemId))
+
+      toast({
+        title: "Success",
+        description: "Inventory item deleted successfully",
+      })
+    } catch (error) {
+      console.error("[v0] Error deleting item:", error)
+      toast({
+        title: "Error",
+        description: "Failed to delete inventory item",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
-  // Open edit dialog and populate with item data
-  const openEditDialog = (itemId: string) => {
+  const handleAddCategory = async () => {
+    if (!newCategory.name.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please enter a category name",
+        variant: "destructive",
+      })
+      return
+    }
+
+    setLoading(true)
+    try {
+      console.log("[v0] Adding new category:", newCategory)
+
+      const response = await ApiService.createData("category", { name: newCategory.name.trim() })
+      console.log("[v0] Category added successfully:", response)
+
+      const newCategoryItem: Category = {
+        id: response.id || Date.now(),
+        name: newCategory.name.trim(),
+      }
+
+      setCategories([...categories, newCategoryItem])
+      setIsAddCategoryOpen(false)
+
+      setNewCategory({ name: "" })
+
+      toast({
+        title: "Success",
+        description: "Category added successfully",
+      })
+    } catch (error) {
+      console.error("[v0] Error adding category:", error)
+      toast({
+        title: "Error",
+        description: "Failed to add category",
+        variant: "destructive",
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const openEditDialog = (itemId: number) => {
     const item = getItemById(itemId)
     if (!item) return
 
     setEditItem({
+      inventory_code: item.inventory_code,
       name: item.name,
-      category: item.category,
+      category_id: item.category_id.toString(),
       quantity: item.quantity.toString(),
+      price: item.price.toString(),
       unit: item.unit,
-      minStock: item.minStock.toString(),
+      min_stock: item.min_stock.toString(),
       supplier: item.supplier,
       location: item.location,
     })
     setSelectedItem(itemId)
     setIsEditItemOpen(true)
+  }
+
+  if (loading && inventory.length === 0) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p>Loading inventory...</p>
+        </div>
+      </div>
+    )
   }
 
   return (
@@ -247,104 +419,164 @@ export  function InventoryManagementPage() {
           <h1 className="text-3xl font-bold tracking-tight">Inventory Management</h1>
           <p className="text-muted-foreground">Manage hotel supplies, track stock levels, and order new items.</p>
         </div>
-        <Dialog open={isAddItemOpen} onOpenChange={setIsAddItemOpen}>
-          <DialogTrigger asChild>
-            <Button>
-              <Plus className="mr-2 h-4 w-4" />
-              Add Item
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px]">
-            <DialogHeader>
-              <DialogTitle>Add New Inventory Item</DialogTitle>
-              <DialogDescription>Enter the details for the new inventory item.</DialogDescription>
-            </DialogHeader>
-            <div className="grid gap-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="item-name">Item Name</Label>
-                  <Input
-                    id="item-name"
-                    value={newItem.name}
-                    onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="item-category">Category</Label>
-                  <Select
-                    value={newItem.category}
-                    onValueChange={(value) => setNewItem({ ...newItem, category: value })}
-                  >
-                    <SelectTrigger id="item-category">
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Linens">Linens</SelectItem>
-                      <SelectItem value="Toiletries">Toiletries</SelectItem>
-                      <SelectItem value="Bedding">Bedding</SelectItem>
-                      <SelectItem value="Food & Beverage">Food & Beverage</SelectItem>
-                      <SelectItem value="Cleaning">Cleaning</SelectItem>
-                      <SelectItem value="Maintenance">Maintenance</SelectItem>
-                      <SelectItem value="Office Supplies">Office Supplies</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="item-quantity">Quantity</Label>
-                  <Input
-                    id="item-quantity"
-                    type="number"
-                    value={newItem.quantity}
-                    onChange={(e) => setNewItem({ ...newItem, quantity: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="item-unit">Unit</Label>
-                  <Input
-                    id="item-unit"
-                    value={newItem.unit}
-                    onChange={(e) => setNewItem({ ...newItem, unit: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="item-min-stock">Minimum Stock</Label>
-                  <Input
-                    id="item-min-stock"
-                    type="number"
-                    value={newItem.minStock}
-                    onChange={(e) => setNewItem({ ...newItem, minStock: e.target.value })}
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="item-supplier">Supplier</Label>
-                  <Input
-                    id="item-supplier"
-                    value={newItem.supplier}
-                    onChange={(e) => setNewItem({ ...newItem, supplier: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="item-location">Storage Location</Label>
-                  <Input
-                    id="item-location"
-                    value={newItem.location}
-                    onChange={(e) => setNewItem({ ...newItem, location: e.target.value })}
-                  />
-                </div>
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsAddItemOpen(false)}>
-                Cancel
+        <div className="flex gap-2">
+          <Dialog open={isAddCategoryOpen} onOpenChange={setIsAddCategoryOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" disabled={loading}>
+                <Tag className="mr-2 h-4 w-4" />
+                Add Categories
               </Button>
-              <Button onClick={handleAddItem}>Save Item</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[400px]">
+              <DialogHeader>
+                <DialogTitle>Add New Category</DialogTitle>
+                <DialogDescription>Enter the name for the new inventory category.</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="space-y-2">
+                  <Label htmlFor="category-name">Category Name *</Label>
+                  <Input
+                    id="category-name"
+                    value={newCategory.name}
+                    onChange={(e) => setNewCategory({ name: e.target.value })}
+                    placeholder="e.g., Electronics, Furniture"
+                    required
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsAddCategoryOpen(false)} disabled={loading}>
+                  Cancel
+                </Button>
+                <Button onClick={handleAddCategory} disabled={loading}>
+                  {loading ? "Saving..." : "Save Category"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={isAddItemOpen} onOpenChange={setIsAddItemOpen}>
+            <DialogTrigger asChild>
+              <Button disabled={loading}>
+                <Plus className="mr-2 h-4 w-4" />
+                Add Item
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[600px]">
+              <DialogHeader>
+                <DialogTitle>Add New Inventory Item</DialogTitle>
+                <DialogDescription>Enter the details for the new inventory item.</DialogDescription>
+              </DialogHeader>
+              <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="item-code">Inventory Code</Label>
+                    <Input
+                      id="item-code"
+                      value={newItem.inventory_code}
+                      onChange={(e) => setNewItem({ ...newItem, inventory_code: e.target.value })}
+                      placeholder="Auto-generated if empty"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="item-name">Item Name *</Label>
+                    <Input
+                      id="item-name"
+                      value={newItem.name}
+                      onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                      required
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="item-category">Category *</Label>
+                    <Select
+                      value={newItem.category_id}
+                      onValueChange={(value) => setNewItem({ ...newItem, category_id: value })}
+                    >
+                      <SelectTrigger id="item-category">
+                        <SelectValue placeholder="Select category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map((category) => (
+                          <SelectItem key={category.id} value={category.id.toString()}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="item-price">Price</Label>
+                    <Input
+                      id="item-price"
+                      type="number"
+                      step="0.01"
+                      value={newItem.price}
+                      onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="item-quantity">Quantity *</Label>
+                    <Input
+                      id="item-quantity"
+                      type="number"
+                      value={newItem.quantity}
+                      onChange={(e) => setNewItem({ ...newItem, quantity: e.target.value })}
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="item-unit">Unit</Label>
+                    <Input
+                      id="item-unit"
+                      value={newItem.unit}
+                      onChange={(e) => setNewItem({ ...newItem, unit: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="item-min-stock">Minimum Stock</Label>
+                    <Input
+                      id="item-min-stock"
+                      type="number"
+                      value={newItem.min_stock}
+                      onChange={(e) => setNewItem({ ...newItem, min_stock: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="item-supplier">Supplier</Label>
+                    <Input
+                      id="item-supplier"
+                      value={newItem.supplier}
+                      onChange={(e) => setNewItem({ ...newItem, supplier: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="item-location">Storage Location</Label>
+                    <Input
+                      id="item-location"
+                      value={newItem.location}
+                      onChange={(e) => setNewItem({ ...newItem, location: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsAddItemOpen(false)} disabled={loading}>
+                  Cancel
+                </Button>
+                <Button onClick={handleAddItem} disabled={loading}>
+                  {loading ? "Saving..." : "Save Item"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {lowStockItems.length > 0 && (
@@ -374,21 +606,19 @@ export  function InventoryManagementPage() {
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="Linens">Linens</SelectItem>
-            <SelectItem value="Toiletries">Toiletries</SelectItem>
-            <SelectItem value="Bedding">Bedding</SelectItem>
-            <SelectItem value="Food & Beverage">Food & Beverage</SelectItem>
-            <SelectItem value="Cleaning">Cleaning</SelectItem>
-            <SelectItem value="Maintenance">Maintenance</SelectItem>
-            <SelectItem value="Office Supplies">Office Supplies</SelectItem>
+            {categories.map((category) => (
+              <SelectItem key={category.id} value={category.name}>
+                {category.name}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
 
       <Tabs defaultValue="all">
         <TabsList>
-          <TabsTrigger value="all">All Items</TabsTrigger>
-          <TabsTrigger value="low-stock">Low Stock</TabsTrigger>
+          <TabsTrigger value="all">All Items ({filteredInventory.length})</TabsTrigger>
+          <TabsTrigger value="low-stock">Low Stock ({lowStockItems.length})</TabsTrigger>
         </TabsList>
         <TabsContent value="all">
           <Card>
@@ -396,40 +626,44 @@ export  function InventoryManagementPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>ID</TableHead>
+                    <TableHead>Code</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Quantity</TableHead>
+                    <TableHead>Price</TableHead>
                     <TableHead>Min. Stock</TableHead>
                     <TableHead>Supplier</TableHead>
                     <TableHead>Location</TableHead>
-                    <TableHead>Last Updated</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {filteredInventory.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.id}</TableCell>
+                      <TableCell className="font-medium">{item.inventory_code}</TableCell>
                       <TableCell>{item.name}</TableCell>
-                      <TableCell>{item.category}</TableCell>
+                      <TableCell>
+                        {categories.find((cat) => cat.id === item.category_id)?.name ||
+                          categoryMap[item.category_id] ||
+                          "Unknown"}
+                      </TableCell>
                       <TableCell>
                         {item.quantity} {item.unit}
-                        {item.quantity <= item.minStock && (
+                        {item.quantity <= item.min_stock && (
                           <Badge variant="destructive" className="ml-2">
                             Low
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell>{item.minStock}</TableCell>
+                      <TableCell>Rs. {item.price.toFixed(2)}</TableCell>
+                      <TableCell>{item.min_stock}</TableCell>
                       <TableCell>{item.supplier}</TableCell>
                       <TableCell>{item.location}</TableCell>
-                      <TableCell>{item.lastUpdated}</TableCell>
                       <TableCell className="text-right">
                         <Dialog open={isEditItemOpen && selectedItem === item.id} onOpenChange={setIsEditItemOpen}>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" className="h-8 w-8 p-0">
+                              <Button variant="ghost" className="h-8 w-8 p-0" disabled={loading}>
                                 <span className="sr-only">Open menu</span>
                                 <MoreHorizontal className="h-4 w-4" />
                               </Button>
@@ -455,6 +689,14 @@ export  function InventoryManagementPage() {
                             <div className="grid gap-4 py-4">
                               <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
+                                  <Label htmlFor="edit-item-code">Inventory Code</Label>
+                                  <Input
+                                    id="edit-item-code"
+                                    value={editItem.inventory_code}
+                                    onChange={(e) => setEditItem({ ...editItem, inventory_code: e.target.value })}
+                                  />
+                                </div>
+                                <div className="space-y-2">
                                   <Label htmlFor="edit-item-name">Item Name</Label>
                                   <Input
                                     id="edit-item-name"
@@ -462,25 +704,35 @@ export  function InventoryManagementPage() {
                                     onChange={(e) => setEditItem({ ...editItem, name: e.target.value })}
                                   />
                                 </div>
+                              </div>
+                              <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                   <Label htmlFor="edit-item-category">Category</Label>
                                   <Select
-                                    value={editItem.category}
-                                    onValueChange={(value) => setEditItem({ ...editItem, category: value })}
+                                    value={editItem.category_id}
+                                    onValueChange={(value) => setEditItem({ ...editItem, category_id: value })}
                                   >
                                     <SelectTrigger id="edit-item-category">
                                       <SelectValue placeholder="Select category" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                      <SelectItem value="Linens">Linens</SelectItem>
-                                      <SelectItem value="Toiletries">Toiletries</SelectItem>
-                                      <SelectItem value="Bedding">Bedding</SelectItem>
-                                      <SelectItem value="Food & Beverage">Food & Beverage</SelectItem>
-                                      <SelectItem value="Cleaning">Cleaning</SelectItem>
-                                      <SelectItem value="Maintenance">Maintenance</SelectItem>
-                                      <SelectItem value="Office Supplies">Office Supplies</SelectItem>
+                                      {categories.map((category) => (
+                                        <SelectItem key={category.id} value={category.id.toString()}>
+                                          {category.name}
+                                        </SelectItem>
+                                      ))}
                                     </SelectContent>
                                   </Select>
+                                </div>
+                                <div className="space-y-2">
+                                  <Label htmlFor="edit-item-price">Price</Label>
+                                  <Input
+                                    id="edit-item-price"
+                                    type="number"
+                                    step="0.01"
+                                    value={editItem.price}
+                                    onChange={(e) => setEditItem({ ...editItem, price: e.target.value })}
+                                  />
                                 </div>
                               </div>
                               <div className="grid grid-cols-3 gap-4">
@@ -506,8 +758,8 @@ export  function InventoryManagementPage() {
                                   <Input
                                     id="edit-item-min-stock"
                                     type="number"
-                                    value={editItem.minStock}
-                                    onChange={(e) => setEditItem({ ...editItem, minStock: e.target.value })}
+                                    value={editItem.min_stock}
+                                    onChange={(e) => setEditItem({ ...editItem, min_stock: e.target.value })}
                                   />
                                 </div>
                               </div>
@@ -531,10 +783,12 @@ export  function InventoryManagementPage() {
                               </div>
                             </div>
                             <DialogFooter>
-                              <Button variant="outline" onClick={() => setIsEditItemOpen(false)}>
+                              <Button variant="outline" onClick={() => setIsEditItemOpen(false)} disabled={loading}>
                                 Cancel
                               </Button>
-                              <Button onClick={handleEditItem}>Save Changes</Button>
+                              <Button onClick={handleEditItem} disabled={loading}>
+                                {loading ? "Saving..." : "Save Changes"}
+                              </Button>
                             </DialogFooter>
                           </DialogContent>
                         </Dialog>
@@ -556,7 +810,7 @@ export  function InventoryManagementPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>ID</TableHead>
+                    <TableHead>Code</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Quantity</TableHead>
@@ -569,20 +823,24 @@ export  function InventoryManagementPage() {
                 <TableBody>
                   {lowStockItems.map((item) => (
                     <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.id}</TableCell>
+                      <TableCell className="font-medium">{item.inventory_code}</TableCell>
                       <TableCell>{item.name}</TableCell>
-                      <TableCell>{item.category}</TableCell>
+                      <TableCell>
+                        {categories.find((cat) => cat.id === item.category_id)?.name ||
+                          categoryMap[item.category_id] ||
+                          "Unknown"}
+                      </TableCell>
                       <TableCell>
                         {item.quantity} {item.unit}
                         <Badge variant="destructive" className="ml-2">
                           Low
                         </Badge>
                       </TableCell>
-                      <TableCell>{item.minStock}</TableCell>
+                      <TableCell>{item.min_stock}</TableCell>
                       <TableCell>{item.supplier}</TableCell>
                       <TableCell>{item.location}</TableCell>
                       <TableCell className="text-right">
-                        <Button size="sm" onClick={() => openEditDialog(item.id)}>
+                        <Button size="sm" onClick={() => openEditDialog(item.id)} disabled={loading}>
                           Update Stock
                         </Button>
                       </TableCell>

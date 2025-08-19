@@ -1,19 +1,7 @@
-// components/room-cards.tsx
 "use client"
 
 import { useState, useEffect } from "react"
-import {
-  ArrowUpDown,
-  BedDouble,
-  Clock,
-  Maximize,
-  Search,
-  User,
-  Wifi,
-  Tv,
-  Snowflake,
-  CupSoda,
-} from "lucide-react"
+import { ArrowUpDown, BedDouble, Maximize, Search, User, Wifi, Tv, Snowflake, CupSoda, PlusIcon, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -40,25 +28,43 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Plus as PlusIcon, Upload } from "lucide-react"
 import { RoomDetailsDialog } from "./room-details-dialogue"
-import { CustomerDetailsDialog } from "@/components/admin/customer/customer-details-dialog"
-import { Customer, type Room, type RoomStatus, type RoomType } from "@/types"
 import { ApiService } from "@/components/api/apiService"
+import type { Booking, Customer, Inventory, Item, Room, RoomStatus, RoomType } from "@/types"
+
+// Mock CustomerDetailsDialog component since it wasn't provided
+const CustomerDetailsDialog = ({ open, onOpenChange, customerId }: { 
+  open: boolean; 
+  onOpenChange: (open: boolean) => void; 
+  customerId: string | null; 
+}) => {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Customer Details</DialogTitle>
+        </DialogHeader>
+        <div>Customer ID: {customerId}</div>
+      </DialogContent>
+    </Dialog>
+  )
+}
 
 export function RoomCards() {
   const [searchQuery, setSearchQuery] = useState("")
   const [statusFilter, setStatusFilter] = useState<string>("all")
   const [typeFilter, setTypeFilter] = useState<string>("all")
+  const [bookingData, setBookingData] = useState<Booking>() 
   const [priceSort, setPriceSort] = useState<"asc" | "desc" | null>(null)
   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null)
   const [showRoomDetails, setShowRoomDetails] = useState(false)
   const [showCustomerDetails, setShowCustomerDetails] = useState(false)
-  const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null)
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null)
   const [rooms, setRooms] = useState<Room[]>([])
   const [loading, setLoading] = useState(true)
   const [showAddRoomDialog, setShowAddRoomDialog] = useState(false)
   const [customerDetail, setCustomerDetail] = useState<Customer>()
+  const [menuItems, setMenuItems] = useState<Inventory[]>([])
 
   useEffect(() => {
     fetch("http://localhost:8000/api/rooms")
@@ -71,6 +77,16 @@ export function RoomCards() {
       .catch((err) => {
         console.error("Error fetching rooms:", err)
         setLoading(false)
+      })
+
+    fetch("http://localhost:8000/api/inventory")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setMenuItems(data)
+        else console.error("Unexpected API response format", data)
+      })
+      .catch((err) => {
+        console.error("Error fetching inventory:", err)
       })
   }, [])
 
@@ -236,11 +252,17 @@ export function RoomCards() {
 
   //customer details using api call
   const handleBookingCustomerDetails = async (room: Room) => {
-    console.log("The room is booked with room id as: ", room.id);
+    if (room?.status === "occupied") {
+      const response = await ApiService.showData("bookings", room.id)
+      setCustomerDetail(response.data.customer)
+      setBookingData(response)
+    }
     try {
       const response = await ApiService.showData("bookings", room.id)
-      setCustomerDetail(response[0].customer)
-      console.log(response[0].customer);
+      if (Array.isArray(response) && response.length > 0) {
+        setCustomerDetail(response[0].customer)
+        console.log(response[0].customer)
+      }
     } catch (error) {
       console.log(error)
     }
@@ -248,7 +270,7 @@ export function RoomCards() {
 
   const handleViewDetails = (room: Room) => {
     setSelectedRoom(room)
-    room.status === "occupied" ? handleBookingCustomerDetails(room) : console.log("Room is not occupied");
+    room.status === "occupied" ? handleBookingCustomerDetails(room) : console.log("Room is not occupied")
     setShowRoomDetails(true)
   }
 
@@ -377,7 +399,7 @@ export function RoomCards() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="area">Area (m&#178;) *</Label>
+                    <Label htmlFor="area">Area (m²) *</Label>
                     <Input
                       id="area"
                       type="number"
@@ -519,7 +541,7 @@ export function RoomCards() {
               <Card key={room.id} className="overflow-hidden">
                 <div className="aspect-video relative">
                   <img
-                    src={room.image || "/placeholder.svg"}
+                    src={room.image || "/placeholder.svg?height=200&width=300"}
                     alt={`Room ${room.room_number}`}
                     className="object-cover w-full h-full"
                   />
@@ -554,7 +576,7 @@ export function RoomCards() {
                     </div>
                     <div className="flex items-center gap-1">
                       <Maximize className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span>{room.area} m&#178;</span>
+                      <span>{room.area} m²</span>
                     </div>
                     <div className="flex items-center gap-1">
                       <BedDouble className="h-3.5 w-3.5 text-muted-foreground" />
@@ -567,7 +589,7 @@ export function RoomCards() {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      handleViewDetails(room);
+                      handleViewDetails(room)
                     }}
                   >
                     View Details
@@ -577,7 +599,7 @@ export function RoomCards() {
                       variant="outline"
                       size="sm"
                       onClick={() => {
-                        setSelectedCustomerId(0);
+                        setSelectedCustomerId("")
                         setShowCustomerDetails(true)
                       }}
                     >
@@ -599,7 +621,7 @@ export function RoomCards() {
                   <Card key={room.id} className="overflow-hidden">
                     <div className="aspect-video relative">
                       <img
-                        src={room.image ? `/storage/${room.image}` : "/placeholder.svg"}
+                        src={room.image ? `/storage/${room.image}` : "/placeholder.svg?height=200&width=300"}
                         alt={`Room ${room.room_number}`}
                         className="object-cover w-full h-full"
                       />
@@ -634,7 +656,7 @@ export function RoomCards() {
                         </div>
                         <div className="flex items-center gap-1">
                           <Maximize className="h-3.5 w-3.5 text-muted-foreground" />
-                          <span>{room.area} m&#178;</span>
+                          <span>{room.area} m²</span>
                         </div>
                         <div className="flex items-center gap-1">
                           <BedDouble className="h-3.5 w-3.5 text-muted-foreground" />
@@ -658,7 +680,7 @@ export function RoomCards() {
                           variant="outline"
                           size="sm"
                           onClick={() => {
-                            setSelectedCustomerId(0) // should come from real guest data
+                            setSelectedCustomerId("")
                             setShowCustomerDetails(true)
                           }}
                         >
@@ -674,11 +696,13 @@ export function RoomCards() {
       </Tabs>
 
       <RoomDetailsDialog
-        customerDetail = {customerDetail}
+        customerDetail={customerDetail}
+        bookingDetails={bookingData}
         room={selectedRoom}
+        menuItems={menuItems}
         open={showRoomDetails}
         onOpenChange={setShowRoomDetails}
-        onCustomerDetailsClick={(customerId: number) => {
+        onCustomerDetailsClick={(customerId: string) => {
           setSelectedCustomerId(customerId)
           setShowCustomerDetails(true)
         }}
@@ -691,6 +715,4 @@ export function RoomCards() {
       />
     </div>
   )
-
 }
-
