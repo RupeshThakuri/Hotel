@@ -74,6 +74,7 @@ export interface Booking {
   adults: number
   children: number
   totalAmount: number
+  advance: number
   paymentStatus: PaymentStatus
   confirmationCode: string
   specialRequests: string

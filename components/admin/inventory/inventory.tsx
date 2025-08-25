@@ -351,9 +351,9 @@ export function InventoryManagementPage() {
 
     setLoading(true)
     try {
-      console.log("[v0] Adding new category:", newCategory)
+      console.log("[v0] Adding new category:", newCategory.name)
 
-      const response = await ApiService.createData("category", { name: newCategory.name.trim() })
+      const response = await ApiService.createData("category", newCategory)
       console.log("[v0] Category added successfully:", response)
 
       const newCategoryItem: Category = {

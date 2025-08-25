@@ -50,10 +50,11 @@ export function PaymentProcessing({ itemPrice = 0, roomItems = [], room, booking
   // Calculate amounts
   const subtotal = Number(itemPrice.toFixed(2))
   const roomPrice = Number(room?.price || 0)
+  const advancePayment = Number(bookingDetails?.data?.advance || room?.advance || 0)
   const discount = Number.parseFloat(discountRate || "0") / 100
   const totalBeforeDiscount = subtotal + roomPrice
   const discountAmount = totalBeforeDiscount * discount
-  const total = Math.max(0, totalBeforeDiscount - discountAmount)
+  const total = Math.max(0, (totalBeforeDiscount - discountAmount)- advancePayment)
   const amountPaid = paymentAmount ? Number.parseFloat(paymentAmount) : total
 
   // Generate receipt number
@@ -136,18 +137,17 @@ CHARGES:
 
 Room Charges               ${roomPrice.toFixed(2)}
 
-${
-  savedItems.length > 0
-    ? `
+${savedItems.length > 0
+        ? `
 ADDITIONAL SERVICES:
 ${savedItems
-  .map((item) => `${item.item_name} x${item.quantity}        ${(item.price * item.quantity).toFixed(2)}`)
-  .join("\n")}
+          .map((item) => `${item.item_name} x${item.quantity}        ${(item.price * item.quantity).toFixed(2)}`)
+          .join("\n")}
 
 Services Subtotal          ${subtotal.toFixed(2)}
 `
-    : ""
-}
+        : ""
+      }
 
 Subtotal                   ${totalBeforeDiscount.toFixed(2)}
 ${discount > 0 ? `Discount (${discountRate}%)           -${discountAmount.toFixed(2)}` : ""}
@@ -160,13 +160,12 @@ Payment Method: ${paymentMethod.toUpperCase()}
 Amount Paid:               ${amountPaid.toFixed(2)}
 ${amountPaid < total ? `Balance Due:               ${(total - amountPaid).toFixed(2)}` : ""}
 
-${
-  paymentNotes
-    ? `
+${paymentNotes
+        ? `
 Notes: ${paymentNotes}
 `
-    : ""
-}
+        : ""
+      }
 
 --------------------------------
 Thank you for your stay!
@@ -303,6 +302,10 @@ Generated on ${new Date().toLocaleString()}
               <div className="flex items-center justify-between">
                 <span className="text-sm">Subtotal</span>
                 <span>Rs.{totalBeforeDiscount.toFixed(2)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-sm">Advance Payment</span>
+                <span>Rs.{advancePayment.toFixed(2)}</span>
               </div>
               {discount > 0 && (
                 <div className="flex items-center justify-between text-red-600">
