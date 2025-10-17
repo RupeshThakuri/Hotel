@@ -4,19 +4,25 @@ import { useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
-import { Check, Download, Printer } from "lucide-react"
+import { Check, Download } from "lucide-react"
 import { format } from "date-fns"
-import { useRef } from "react"
-import html2pdf from "html2pdf.js"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useRef } from "react"
 import { ApiService } from "@/components/api/apiService"
 import { Room } from "@/types/index"
+import dynamic from "next/dynamic"
 
-// Sample room data
-
+const DownloadButton = dynamic(() => import("./downloadBtnProps"), {
+  ssr: false,
+  loading: () => (
+    <Button disabled className="w-full sm:w-auto">
+      <Download className="mr-2 h-4 w-4" />
+      Download PDF
+    </Button>
+  )
+})
 
 export default function ConfirmationPage() {
-   const printRef = useRef(null)
+  const printRef = useRef(null)
   const searchParams = useSearchParams()
 
   // Get booking details from URL params
@@ -34,63 +40,63 @@ export default function ConfirmationPage() {
   const checkIn = checkInStr ? new Date(checkInStr) : null
   const checkOut = checkOutStr ? new Date(checkOutStr) : null
   const [rooms, setRooms] = useState<Room[]>([])
-   const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-      useEffect(() => {
-  const fetchRooms = async () => {
-    try {
-      const response = await ApiService.getData("rooms")
-     
-      setRooms(response) // adjust this after seeing the response
-    } catch (err: any) {
-      console.error("Failed to fetch rooms:", err)
-      setError("Could not load rooms. Please try again later.")
-    } finally {
-      setLoading(false)
+  useEffect(() => {
+    const fetchRooms = async () => {
+      try {
+        const response = await ApiService.getData("rooms")
+        setRooms(response)
+      } catch (err: any) {
+        console.error("Failed to fetch rooms:", err)
+        setError("Could not load rooms. Please try again later.")
+      } finally {
+        setLoading(false)
+      }
     }
-  }
 
-  fetchRooms()
-}, [])
+    fetchRooms()
+  }, [])
 
   // Get room details
-  const room = rooms.find((r) => r.id ===Number(room_id) )
+  const room = rooms.find((r) => r.id === Number(room_id))
 
   // Calculate booking details
   const nights = checkIn && checkOut ? Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24)) : 0
- 
 
   // Generate booking reference
   const bookingRef = `BK${Math.floor(100000 + Math.random() * 900000)}`
 
   // Handle print
   const handlePrint = () => {
-    window.print()
+    if (typeof window !== 'undefined') {
+      window.print()
+    }
   }
 
+  if (loading) {
+    return (
+      <div className="container max-w-3xl py-10 flex justify-center">
+        <div className="text-center">
+          <p>Loading booking confirmation...</p>
+        </div>
+      </div>
+    )
+  }
 
-
-  // Handle download (in a real app, this would generate a PDF)
-  const handleDownload = () => {
-    const element = printRef.current
-    if (!element) return
-
-    const opt = {
-      margin:       0.5,
-      filename:     'booking-confirmation.pdf',
-      image:        { type: 'jpeg', quality: 0.98 },
-      html2canvas:  { scale: 2 },
-      jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' }
-    }
-
-    html2pdf().set(opt).from(element).save()
+  if (error) {
+    return (
+      <div className="container max-w-3xl py-10 flex justify-center">
+        <div className="text-center text-red-600">
+          <p>{error}</p>
+        </div>
+      </div>
+    )
   }
 
   return (
     <>
-
-
       {/* Confirmation Details */}
       <section className="py-10 container max-w-3xl">
         <Card className="border-2 border-hotel-600">
@@ -110,7 +116,7 @@ export default function ConfirmationPage() {
                 </div>
               </div>
             </CardHeader>
-            <CardContent className=" space-y-6">
+            <CardContent className="space-y-6">
               <div>
                 <h3 className="font-medium text-lg mb-2">Guest Information</h3>
                 <div className="grid md:grid-cols-2 gap-4">
@@ -140,7 +146,7 @@ export default function ConfirmationPage() {
                 <div className="grid md:grid-cols-2 gap-4">
                   <div>
                     <p className="text-sm text-muted-foreground">Room Type</p>
-                    <p className="font-medium">{room?.type|| "Unknown Room"}-{room?.bed_type || "Unknown Bed"}</p>
+                    <p className="font-medium">{room?.type || "Unknown Room"}-{room?.bed_type || "Unknown Bed"}</p>
                   </div>
                   <div>
                     <p className="text-sm text-muted-foreground">Room Rate</p>
@@ -177,10 +183,10 @@ export default function ConfirmationPage() {
             </CardContent>
           </div>
           <CardFooter className="flex flex-col sm:flex-row gap-4 bg-hotel-50">
-
-            <Button onClick={handleDownload} className="w-full sm:w-auto">
+            <DownloadButton printRef={printRef} />
+            <Button onClick={handlePrint} variant="outline" className="w-full sm:w-auto">
               <Download className="mr-2 h-4 w-4" />
-              Download PDF
+              Print Confirmation
             </Button>
           </CardFooter>
         </Card>
@@ -188,7 +194,7 @@ export default function ConfirmationPage() {
         <div className="text-center mt-8">
           <p className="text-muted-foreground mb-4">A confirmation email has been sent to {email}</p>
           <Button variant="outline" asChild>
-            <a href="/booking">Return to Homepage</a>
+            <a href="/">Return to Homepage</a>
           </Button>
         </div>
       </section>
